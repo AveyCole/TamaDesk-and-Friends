@@ -2,9 +2,27 @@
 
 [Download the latest builds](https://github.com/AveyCole/TamaDesk-and-Friends/releases/latest)
 
-[Download the illustrated offline user manual](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.html) · Open in a browser after saving.
+[Read the eight-page manual](TamaDesk-Guide.pdf) · [Download PDF](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.pdf) · [Offline HTML](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.html)
 
-Independent virtual pet emulators. Bring your own firmware. Shell artwork is included. No ROMs, saves, accounts or hosted service are bundled. See models.csv for expected filenames and SHA-256 checksums. Back up existing saves before changing versions.
+## Screenshots
+
+<table>
+<tr><th>TamaDesk · Windows</th><th>TamaDesk · Apple Silicon</th></tr>
+<tr><td align="center"><a href="assets/guide/windows.png"><img src="assets/guide/windows.png" width="420" alt="Windows library with 20 models and Friends"></a></td>
+<td align="center"><a href="assets/guide/mac.png"><img src="assets/guide/mac.png" width="420" alt="Mac library before importing firmware"></a></td></tr>
+</table>
+<table>
+<tr><th>TamaDroid · Android</th><th>WiiTama · Wii</th><th>TamaDS · 3DS</th></tr>
+<tr><td align="center"><a href="assets/guide/android.png"><img src="assets/guide/android.png" width="173" alt="ON Fairy clock setup on Android"></a></td>
+<td align="center"><a href="assets/guide/wii.png"><img src="assets/guide/wii.png" width="340" alt="Wii Connection V3 with the pink bezel"></a></td>
+<td align="center"><a href="assets/guide/3ds.png"><img src="assets/guide/3ds.png" width="320" alt="TamaDS lower-screen settings menu"></a></td></tr>
+</table>
+
+Select an image to view it at full size. Windows shows the release launcher. The Mac preview renders the packaged interface in a browser without the native window. Android, Wii and 3DS show earlier builds. Menu choices can differ in this release.
+
+## Installation
+
+Independent virtual pet emulators. Supply your own firmware. Shell artwork is included. No ROMs, saves, accounts or hosted service are bundled. See models.csv for expected filenames and SHA-256 checksums. Back up existing saves before changing versions.
 
 | Download | Getting started |
 | --- | --- |
