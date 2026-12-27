@@ -2,6 +2,8 @@
 
 [Download the latest builds](https://github.com/AveyCole/TamaDesk-and-Friends/releases/latest)
 
+[Download the illustrated offline user manual](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.html) · Open in a browser after saving.
+
 Independent virtual pet emulators. Bring your own firmware. Shell artwork is included. No ROMs, saves, accounts or hosted service are bundled. See models.csv for expected filenames and SHA-256 checksums. Back up existing saves before changing versions.
 
 | Download | Getting started |
