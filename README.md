@@ -19,3 +19,5 @@ Local play needs no server. Windows Friends is optional and requires you to supp
 ## Source
 
 Windows starts at suite.ps1, Android at android/build.ps1, and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
+
+[Host your own TamaLink for friends over Wi-Fi](server/README.md)

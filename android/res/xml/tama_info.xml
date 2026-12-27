@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+ android:minWidth="110dp" android:minHeight="110dp" android:minResizeWidth="54dp" android:minResizeHeight="54dp"
+ android:targetCellWidth="2" android:targetCellHeight="2" android:updatePeriodMillis="0"
+ android:initialLayout="@layout/tama_widget" android:previewImage="@drawable/pocket"
+ android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+ android:configure="org.pocketv3.TamaWidget$Configure" android:widgetFeatures="reconfigurable" />

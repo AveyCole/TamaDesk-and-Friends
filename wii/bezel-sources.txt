@@ -1,0 +1,19 @@
+Bezel sources from Bandai's official Tamagotchi Connection site
+https://tamagotchi-official.com/gb/series/connection/
+Artwork belongs to its respective rights holders. No AI-generated bezel art.
+https://tamagotchi-official.com/gb/series/connection/images/top/bg_chara_left.png
+https://tamagotchi-official.com/gb/series/connection/images/top/bg_chara_right.png
+https://tamagotchi-official.com/gb/series/connection/images/top/bg_mv_left_pc.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_03.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_04.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_07.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_08.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_09.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_10.png
+Mametchi icon source https://tamagotchi-official.com/us/character/1/
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_05.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_06.png
+https://tamagotchi-official.com/gb/series/connection/images/top/chara/img_11.png
+https://tamagotchi-official.com/gb/series/connection/images/top/icon/img_cherry.png
+https://tamagotchi-official.com/gb/series/connection/images/top/icon/img_bread.png
+Gen 1 LCD segments, Bandai instruction sheet, https://www.bandai.com/amfile/file/download/file/167/product/1275938/

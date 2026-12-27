@@ -1,0 +1,17 @@
+wii/Wii Friends Setup.html
+mac/export.cs
+__pycache__/
+*.sqlite*
+*.key
+*.bin
+*.pem
+*.p12
+*.jks
+*.zip
+*.apk
+*.log
+
+.venv/
+invites.txt
+*.sqlite-*
+*.keys
