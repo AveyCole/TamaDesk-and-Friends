@@ -6,7 +6,7 @@ Independent virtual pet emulators. Bring your own firmware. Shell artwork is inc
 
 | Download | Getting started |
 | --- | --- |
-| TamaDesk-Windows.zip | Extract everything together and open TamaDesk.exe. Import a ZIP with the named BIN files at its root. |
+| TamaDesk-Windows.zip | Extract everything together and open TamaDesk.exe. A partial ZIP is fine, even just ConnectionV3EN.bin. Put the named BIN files at the ZIP root. The launcher remembers one archive, so add new files to that ZIP later. |
 | TamaDroid.apk | Install on Android and import a BIN or ZIP from the library. This community build uses its own signing key. A previous install with a different key cannot update in place. |
 | TamaDesk-Apple-Silicon.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import your BIN files. The build is ad hoc signed and has no Apple notarization. |
 | WiiTama.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
@@ -21,3 +21,9 @@ Local play needs no server. Windows Friends is optional and requires you to supp
 Windows starts at suite.ps1, Android at android/build.ps1, and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
 
 [Host your own TamaLink for friends over Wi-Fi](server/README.md)
+
+<p align="center">
+  <img src="assets/cheddar-butt.jpg" width="260" alt="Gray and white cat yawning among dry oak leaves"><br>
+  <em>Cheddar Butt</em><br>
+  <a href="https://buymeacoffee.com/aveycole">Buy Me a Coffee</a>
+</p>
