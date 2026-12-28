@@ -1,0 +1,5 @@
+TamaLink Pi 1
+After flashing, leave this disk in your computer. Download and open TamaLink Setup from
+https://aveycole.github.io/TamaDesk-and-Friends/host.html
+Choose Set up card, enter Wi-Fi or choose Ethernet, and follow the prompts.
+Never format the second partition. Keep the card private. No ROMs are required for hosting.

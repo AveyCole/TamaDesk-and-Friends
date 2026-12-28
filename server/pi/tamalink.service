@@ -1,0 +1,22 @@
+[Unit]
+Description=TamaLink household server
+After=network.target
+
+[Service]
+User=tamalink
+StateDirectory=tamalink
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/tamalink
+WorkingDirectory=/opt/tamalink
+ExecStart=/usr/bin/python3 -B run.py --funnel --port 31838 --invites /etc/tamalink/invites
+Restart=on-failure
+RestartSec=5
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

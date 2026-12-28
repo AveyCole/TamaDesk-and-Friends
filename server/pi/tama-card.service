@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply TamaLink card settings
+RequiresMountsFor=/boot/firmware
+After=NetworkManager.service
+Wants=NetworkManager.service
+Before=ssh.service
+ConditionPathExists=/boot/firmware/tamalink.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/tamalink/control.py provision
+
+[Install]
+WantedBy=multi-user.target

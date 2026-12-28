@@ -1,0 +1,12 @@
+[Unit]
+Description=Approve TamaLink internet access
+After=tailscaled.service tamalink.service
+Requires=tailscaled.service tamalink.service
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=15min
+ExecStart=/bin/sh /opt/tamalink/online.sh
+StandardOutput=truncate:/run/tamalink-online.log
+StandardError=inherit

@@ -103,15 +103,12 @@ static int restore(const char*file){
  FILE*f=fopen(file,"rb");if(!f)return 0;int n=fread(state,1,sizeof state,f);fclose(f);
  return n==v3_state_size()&&v3_state_load(state,n);
 }
-static void hook(APT_HookType ev,void*arg){
- if(ev==APTHOOK_ONSUSPEND||ev==APTHOOK_ONSLEEP){off();ir_mode=0;save_game();}
-}
 static int boot(void){
  static const unsigned char expected[32]={0x7f,0x4d,0xa8,0xdc,0x89,0xd3,0x84,0x3b,0x42,0xb3,0xba,0x73,0xb9,0x31,0x19,0x89,0x33,0x27,0x06,0x97,0x8a,0xf5,0x36,0x7b,0x5e,0xf0,0x41,0xc3,0x65,0xa1,0x90,0x2f};
  mkdir("sdmc:/3ds",0777);mkdir(BASE,0777);
  FILE*f=fopen(BASE "ConnectionV3EN.bin","rb");if(!f)return 0;
  int ok=fread(rom,1,sizeof rom,f)==sizeof rom&&fgetc(f)==EOF;fclose(f);u8 hash[32];
- if(!ok||mbedtls_sha256_ret(rom,sizeof rom,hash,0)||memcmp(expected,hash,32))return 0;
+ if(!ok||mbedtls_sha256(rom,sizeof rom,hash,0)||memcmp(expected,hash,32))return 0;
  v3_init(rom,sizeof rom);if(v3_state_size()>sizeof state)return 0;
  if(!restore(BASE "state.bin"))restore(BASE "state.bak");
 
@@ -156,6 +153,9 @@ static void draw(void){
 }
 static ndspWaveBuf waves[5];static s16 *pcm;static int slot,idx,phase;
 #include "audio.inc"
+static int paired;
+static void nstop(void);
+#include "lid.inc"
 #include "start.inc"
 int main(void){
  gfxInitDefault();romfsInit();osSetSpeedupEnable(true);
@@ -166,51 +166,67 @@ int main(void){
  
  FILE*asset=fopen("romfs:/picker.rgb","rb");
  if(!asset){romfsExit();gfxExit();return 1;}fread(tiles,1,sizeof tiles,asset);fclose(asset);
- aptHookCookie cookie;aptHook(&cookie,hook,NULL);
+ lid_init();aptHookCookie cookie;aptHook(&cookie,lid_hook,NULL);
  int dsp=R_SUCCEEDED(ndspInit());if(dsp){pcm=linearAlloc(2560);ndspChnSetRate(0,16000);ndspChnSetFormat(0,NDSP_FORMAT_MONO_PCM16);float mix[12]={1,1};ndspChnSetMix(0,mix);}
  for(;;){
  if(pick_model()<0)break;
  restore_shell();
  stable_ms=0;memset(&complete,0,sizeof complete);ready=1;paused=0;held=0;idx=0;saveok=0;
+ watch=(V3Watch){0};remaining=sleptAt=checkLid=checkCall=0;
+ pendingLight=-1;resetInput=false;lid_arm();
  int switching=0,lastTone=0;
  u64 last=osGetTime(),saved=last,frame=0,keys_at=0;int latches[3]={0};
  while(aptMainLoop()){
  u64 now=osGetTime();
+ if(lidPlay){
+  lid_poll(now);
+  if(remaining){
+   audio_reset();if(!catch_up())break;now=osGetTime();last=saved=now;
+  }
+ }
+ if(resetInput){
+  audio_reset();lastTone=held=0;memset(latches,0,sizeof latches);
+  keys_at=frame=0;resetInput=false;
+ }
  if(ir_mode&&!paused)poll_ir();
- if(now!=keys_at){
+ if(!dark&&now!=keys_at){
  keys_at=now;hidScanInput();u32 down=hidKeysDown(),keys=hidKeysHeld();if(down&KEY_START){
   audio_reset();lastTone=0;held=0;memset(latches,0,sizeof latches);
+  lidPlay=false;lid_disarm();
   int action=start_menu(0,NULL,0);
   if(action){switching=action==1;break;}
   while(aptMainLoop()){hidScanInput();if(!hidKeysHeld())break;gspWaitForVBlank();}
-  last=osGetTime();frame=keys_at=0;continue;
+  lid_arm();last=osGetTime();frame=keys_at=0;continue;
  }
  held=(keys&KEY_Y?1:0)|(keys&KEY_B?2:0)|(keys&KEY_A?4:0);
  if(keys&KEY_TOUCH){touchPosition t;hidTouchRead(&t);if(!loaded||!shells){for(int i=0;i<3;i++)if(t.py>=70&&t.py<166&&t.px>=10+i*104&&t.px<102+i*104)held|=1<<i;}else for(int i=0;i<3;i++)if(abs(t.px-62-skin.keys[2*i])<16&&abs(t.py-skin.keys[2*i+1])<16)held|=1<<i;}
  for(int i=0;i<3;i++)if(held&(1<<i))latches[i]=65;
  }
- if(now<last||now-last>200)last=now;if(current>0&&current<16&&now-last>8)last=now-8;if(current>=17&&now-last>20)last=now-20;
+ if(now<last||now-last>200)last=now;
+ if(current>0&&current<16&&now-last>8)last=now-8;
+ if(current>=17&&now-last>20)last=now-20;
  while(last<now){last++;int buttons=held;
  for(int i=0;i<3;i++)if(latches[i]>0){buttons|=1<<i;latches[i]--;}
  if(current){lastTone=step_color(buttons,!paused);audio(lastTone);
  if(current<16&&last<now&&osGetTime()-now>=10)break;
  continue;} if(!paused){v3_set_keys(buttons);v3_run(512000);sample_lcd();u8 out[64];if(!paired)tx_count+=v3_ir_tx(out,64);}
  audio(v3_tone_hz());}
+ if(lidPlay&&!ir_mode)care_update(now);
  if(!current&&paired&&!paused&&now!=frame){static u64 lastnet;if(now-lastnet>=5){npump();lastnet=now;}}
  if(current>0&&current<16)audio_reserve(lastTone);
  bool busy=ir_mode&&(sending||(uint32_t)(micro(svcGetSystemTick())-last_active)<3500);
- if(display_ready()&&(!busy||now-frame>500)&&now-frame>=33){static int seq=-1;static int prev=-1;
+ if(!dark&&display_ready()&&(!busy||now-frame>500)&&now-frame>=33){static int seq=-1;static int prev=-1;
  int n=current>0&&current<16?color_seq():-1;
  if(n<0||!frame||n!=seq||held!=prev||now-frame>=250){
  next_frame();game_frame();gfxFlushBuffers();gfxSwapBuffers();frame=now;seq=n;prev=held;}}
- if(!ir_mode){if(now-saved>=(current>=17?180000:current&&current<16?90000:15000)){save_game();saved=osGetTime();last=saved;}if(!current||current>=16||osGetTime()==now)svcSleepThread(1000000);}
+ if(!ir_mode){if(now-saved>=(current>=17?180000:current&&current<16?90000:15000)){save_game();saved=osGetTime();last=saved;}if(!current||current>=16||osGetTime()==now)svcSleepThread(dark?8000000:1000000);}
  }
- network_exit();audio_reset();off();if(ir_ok){dump();iruExit();ir_ok=0;}ir_mode=0;tx_ok=0;
+ lidPlay=false;lid_disarm();network_exit();audio_reset();off();if(ir_ok){dump();iruExit();ir_ok=0;}ir_mode=0;tx_ok=0;
  if(!switching)save_game();
  ready=0;if(current)end_color();
  if(!switching)break;
  }
- free(shm);aptUnhook(&cookie);
+ lid_exit();free(shm);aptUnhook(&cookie);
  if(dsp){ndspChnWaveBufClear(0);ndspExit();if(pcm)linearFree(pcm);}
  romfsExit();gfxExit();return 0;
 }

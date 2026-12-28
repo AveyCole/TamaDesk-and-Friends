@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.zip.*;
 import java.security.MessageDigest;
 public class Library extends Activity {
+ public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);Alerts.permission(this,code,g);}
  String[] names=new String[20],hashes=new String[20],files=new String[20];
  String[] labels={"ON Wonder Garden","ON Magic","ON Fairy","Meets Sweets","Meets Sanrio","Meets Pastel","Meets Magical","Meets Fantasy","Meets Fairy","Connection V3"};
  Button importButton;LinearLayout list;boolean busy;
@@ -18,14 +19,16 @@ public class Library extends Activity {
  try{rows("color.csv",0,9);rows("models.csv",10,10);}catch(Exception e){throw new RuntimeException(e);}
  names[9]="ConnectionV3EN.bin";hashes[9]=Main.ID;files[9]="cart";
  boolean configuring=this instanceof TamaWidget.Configure;
+ if(!configuring&&"org.pocketv3.OPEN_FRIENDS".equals(getIntent().getAction())){getIntent().setAction(null);Friends.open(this);}
  int target=getIntent().getIntExtra("openPet",-1);
  getIntent().removeExtra("openPet");
  Pastel ui=new Pastel(this); ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);ui.paper(scroll);scroll.setVerticalScrollBarEnabled(false);
  list=ui.box(true);list.setBackground(ui.shape(Pastel.cream,26));list.setPadding(dp(12),dp(12),dp(12),dp(18));
  FrameLayout.LayoutParams frame=new FrameLayout.LayoutParams(-1,-2);frame.setMargins(dp(9),dp(10),dp(9),dp(12));scroll.addView(list,frame);setContentView(scroll);
- list.addView(ui.header(configuring?"My Tama":"TamaDroid Local",configuring?"Pick a home screen pet":"Choose a Tama to play"));
+ list.addView(ui.header(configuring?"My Tama":"TamaDroid Link",configuring?"Pick a home screen pet":"Choose a Tama to play"));
  LinearLayout actions=ui.box(false);ui.add(list,actions,-2,7);
  if(!configuring)ui.split(actions,ui.choice("Local IR",Pastel.mint,()->new Pastel(this).menu("Local infrared","Connection V3",new String[]{"Open Connection V3 and tap its menu","Choose Local infrared on both devices","Use the same Wi-Fi or paired Bluetooth"},(d,i)->{})),-2);
+ if(!configuring)ui.split(actions,ui.choice("Friends",Pastel.lilac,()->Friends.open(this)),-2);
  importButton=new Button(this);ui.pill(importButton,Pastel.lilac,15);importButton.setText("＋  Import");importButton.setOnClickListener(v->pick());ui.split(actions,importButton,-2);
  String[][] bounds=new String[10][];
  try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("layout.csv")))){for(int k=0;k<10;k++)bounds[k]=r.readLine().split(",");}catch(IOException e){throw new IllegalStateException(e);}

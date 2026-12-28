@@ -196,3 +196,5 @@ dialog .arrows{justify-content:center;padding:0 0 24px;gap:22px}
 }
 @media(max-width:459px){.meme{bottom:60%}.toys>div+div{top:34%}}
 @media(prefers-contrast:more){.meta,.sources,.fine,.controls,li p{color:var(--ink)}}
+
+@media(max-width:760px){.links a[href="#shells"]{display:none}}

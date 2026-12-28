@@ -8,8 +8,10 @@ static u32 *nfb;
 #define NTIME osGetTime()
 #define NSKIN (face>=0&&face<39?face:1)
 #endif
-
+#define TAMAFRIENDS
+#ifndef LID_HOST_TEST
 #include "nearby.h"
+#endif
 static void nbox(int x,int y,int w,int h,int color,int radius){
  for(int j=0;j<h;j++){
   int edge=j<h-1-j?j:h-1-j,pad=0;
@@ -34,6 +36,7 @@ static void nlabel(int y,const char *s,int bg){
   x+=nadv[c];
  }
 }
+#ifndef LID_HOST_TEST
 static int nearby_screen(void){
  int init=!paired,ok=1;
  char label[64];
@@ -46,7 +49,15 @@ static int nearby_screen(void){
   next_frame();game_frame();
 #endif
   uint64_t now=NTIME;
-  if(!init&&ok&&!paired)nscan(now,NSKIN,0xffffffffu);
+  if(!init&&ok&&!paired){
+#ifdef __3DS__
+   int before=asking;
+#endif
+   nscan(now,NSKIN,0xffffffffu);
+#ifdef __3DS__
+   if(asking&&!before)pulse(CALL_LINK,0);
+#endif
+  }
   nbox(17,17,286,206,1,21);nbox(20,20,280,200,0,18);
   nlabel(27,"Nearby Tamas",1);
   if(init)nlabel(100,"Starting Wi-Fi...",2);
@@ -100,3 +111,4 @@ static int nearby_screen(void){
 }
 
 #include "friendui.h"
+#endif

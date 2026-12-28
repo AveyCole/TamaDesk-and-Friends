@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.local" android:versionCode="15" android:versionName="3.0.3-local">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.community" android:versionCode="16" android:versionName="3.1.0">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -7,7 +7,9 @@
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
 <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-<application android:allowBackup="false" android:extractNativeLibs="true" android:icon="@drawable/pocket" android:label="TamaDroid Local" android:theme="@android:style/Theme.Material.NoActionBar">
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
+<application android:allowBackup="false" android:extractNativeLibs="true" android:icon="@drawable/pocket" android:label="TamaDroid Link" android:theme="@android:style/Theme.Material.NoActionBar">
+<service android:name="org.pocketv3.Alerts" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
 <service android:name="org.pocketv3.LivePet" android:exported="false" android:foregroundServiceType="specialUse">
 <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started interactive virtual pet widget while screen is on"/></service>
 <activity android:name="org.pocketv3.Library" android:screenOrientation="portrait" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>

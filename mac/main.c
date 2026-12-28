@@ -18,7 +18,7 @@ static void *msg;
 #define UTF(o) ((const char*)M(o,"UTF8String"))
 #define NEW(c) M(M(cls(c),"alloc"),"init")
 static Obj app,view,win;
-static char root[1024],resources[1024];
+static char root[1024],resources[1024],token[80];
 static int live;
 extern int beginGame(int,unsigned char*,int,const char*);
 extern void saveGame(int);
@@ -31,6 +31,85 @@ static void sendData(Obj data,const char *fn,int n){
  snprintf(s,size,"%s(%d,'%s')",fn,n,encoded);js(s);free(s);
 }
 static Obj blob(void*p,size_t n){return B(cls("NSData"),"dataWithBytes:length:",p,n);}
+
+static char hostName[101],urlText[160],myCode[13];
+static Obj session,wire;
+extern int transmit(unsigned char*,int),receive(const unsigned char*,int);
+static int chooseHost(const char *host){
+ if(*hostName)return !strcmp(host,hostName);
+ if(!*host||strlen(host)>100||strspn(host,"abcdefghijklmnopqrstuvwxyz0123456789.-")!=strlen(host)||strstr(host,"..")||!strchr(host,'.'))return 0;
+ char key[1200];snprintf(key,sizeof key,"%s/tamalink-%s",root,host);FILE*f=fopen(key,"rb");
+ unsigned char raw[32];if(f){if(fread(raw,1,32,f)!=32)return 0;fclose(f);}
+ else{arc4random_buf(raw,32);f=fopen(key,"wx");if(!f||fwrite(raw,1,32,f)!=32||fclose(f))return 0;}
+ strcpy(token,"Bearer ");for(int i=0;i<32;i++)sprintf(token+7+i*2,"%02x",raw[i]);
+
+ unsigned char h[32];
+ typedef unsigned char*(*Hash)(const void*,unsigned,unsigned char*);
+ Hash digest=(Hash)dlsym(RTLD_DEFAULT,"CC_SHA256");if(!digest)return 0;
+ digest(token+7,64,h);uint64_t id=0;
+ for(int i=0;i<7;i++)id=id*256+h[i];
+ snprintf(myCode,sizeof myCode,"%012llu",(unsigned long long)(id%1000000000000ULL));
+ strcpy(hostName,host);snprintf(urlText,sizeof urlText,"https://%s/names/",host);
+ return 1;
+}
+static void disconnectIR(void){
+ if(wire){M(wire,"cancel");M(wire,"release");wire=NULL;}
+}
+static void listenIR(void){
+ Obj current=wire;
+ A(current,"receiveMessageWithCompletionHandler:",^(Obj message,Obj err){
+  if(wire!=current)return;
+  if(err||!message){disconnectIR();js("endedIR()");return;}
+  Obj data=M(message,"data");
+  if(data&&live){
+   int length=(int)(intptr_t)M(data,"length");
+   if(length<1||length>64||!receive(M(data,"bytes"),length)){disconnectIR();js("endedIR()");return;}
+  }else if(!data&&M(message,"string")&&!strcmp(UTF(M(message,"string")),"ready"))js("readyIR()");
+  else{disconnectIR();js("endedIR()");return;}
+  listenIR();
+ });
+}
+static void pumpIR(void){
+ unsigned char p[64];int n=transmit(p,64);if(n<=0)return;
+ Obj current=wire,pack=A(M(cls("NSURLSessionWebSocketMessage"),"alloc"),"initWithData:",blob(p,n));
+ B(current,"sendMessage:completionHandler:",pack,^(Obj err){
+  if(err&&wire==current){disconnectIR();js("endedIR()");}
+ });
+ M(pack,"release");
+}
+static void startIR(void){
+ if(!*hostName||wire)return;
+ char addr[160];snprintf(addr,sizeof addr,"wss://%s/ir",hostName);
+ Obj req=A(cls("NSMutableURLRequest"),"requestWithURL:",A(cls("NSURL"),"URLWithString:",STR(addr)));
+ B(req,"setValue:forHTTPHeaderField:",STR(token),STR("Authorization"));
+ wire=M(A(session,"webSocketTaskWithRequest:",req),"retain");
+ if(!wire){js("endedIR()");return;}
+ A(wire,"setMaximumMessageSize:",128);M(wire,"resume");listenIR();
+}
+static void noRedirect(Obj self,Obj cmd,Obj sessionRef,Obj task,Obj response,Obj request,void (^done)(Obj)){
+ done(NULL);
+}
+static void reply(void*p){sendData(p,"reply",0);if(p)M(p,"release");}
+static void watchReply(void*p){sendData(p,"watchReply",0);if(p)M(p,"release");}
+static void network(const char *p){
+ int watch=*p=='W';
+ if(!*hostName){if(watch)watchReply(NULL);else reply(NULL);return;}
+ Obj url=A(cls("NSURL"),"URLWithString:",STR(urlText));
+ Obj req=A(cls("NSMutableURLRequest"),"requestWithURL:",url);
+ A(req,"setHTTPMethod:",STR("POST"));A(req,"setHTTPBody:",blob((char*)p+1,strlen(p)-1));
+ B(req,"setValue:forHTTPHeaderField:",STR("application/json"),STR("Content-Type"));
+ B(req,"setValue:forHTTPHeaderField:",STR(token),STR("Authorization"));
+ ((void(*)(Obj,Obj,double))msg)(req,sel("setTimeoutInterval:"),watch?35.0:12.0);
+ Obj task=B(session,"dataTaskWithRequest:completionHandler:",req,^(Obj data,Obj response,Obj error){
+  long status=(long)M(response,"statusCode");
+  if(status==403&&!watch){
+   char *e="{\"error\":\"Copy your friend code and ask the host to add it.\"}";
+   data=blob(e,strlen(e));
+  }else if(status!=200||error)data=NULL;
+  if(watch)watchReply(M(data,"retain"));else reply(M(data,"retain"));
+ });
+ M(task,"resume");
+}
 static int valid(Obj data,int n){
  if(!data||n<0||n>=20||(intptr_t)M(data,"length")!=sizes[n])return 0;
  unsigned char digest[32];char hex[65];
@@ -44,6 +123,20 @@ static Obj rom(int n){
   snprintf(path,sizeof path,"%s/%s",j?resources:root,names[n]);
   Obj data=A(cls("NSData"),"dataWithContentsOfFile:",STR(path));if(valid(data,n))return data;
  }return NULL;
+}
+static Obj center;
+static void permissionUI(void *ok){if(!ok)js("permissionDenied()");}
+static void permissionResult(void *block,signed char ok,Obj error){
+ dispatch_async_f(dispatch_get_main_queue(),(void*)(intptr_t)ok,permissionUI);
+}
+static void askAlerts(void){
+ if(!center){js("permissionDenied()");return;}
+ static struct {unsigned long reserved,size;} descriptor;
+ static struct {void *isa;int flags,reserved;void *invoke,*desc;} block;
+ descriptor.size=sizeof block;block.isa=dlsym(RTLD_DEFAULT,"_NSConcreteGlobalBlock");
+ block.flags=1<<28;block.invoke=permissionResult;block.desc=&descriptor;
+ if(!block.isa){js("permissionDenied()");return;}
+ B(center,"requestAuthorizationWithOptions:completionHandler:",6,&block);
 }
 static void command(Obj self,Obj cmd,Obj controller,Obj message){
  Obj body=M(message,"body");
@@ -82,10 +175,31 @@ static void command(Obj self,Obj cmd,Obj controller,Obj message){
  case 'F':{
   int ms,buttons,hz=0;unsigned char buf[32768];
   if(live&&sscanf(s+1,"%d,%d",&ms,&buttons)==2&&ms>0&&ms<=500){
-   int count=tickGame(ms,buttons,buf,&hz);sendData(blob(buf,count),"frame",hz);
+   int count=tickGame(ms,buttons,buf,&hz);if(wire)pumpIR();sendData(blob(buf,count),"frame",hz);
   }break;}
  case 'S':if(live)saveGame(0);break;
- case 'E':if(live)saveGame(1);live=0;break;
+ case 'E':disconnectIR();if(live)saveGame(1);live=0;break;
+ case 'W':case 'C':if(strlen(s)<4096)network(s);break;
+ case 'H':if(chooseHost(s+1)){
+   char call[48];snprintf(call,sizeof call,"hostReady('%s')",myCode);js(call);
+  }else js("hostReady('')");break;
+ case 'J':startIR();break;
+ case 'X':disconnectIR();break;
+ case 'U':askAlerts();break;
+ case 'N':if(center&&strlen(s)<300){
+  Obj item=NEW("UNMutableNotificationContent");
+  A(item,"setTitle:",STR("TamaLink"));A(item,"setBody:",STR(s+1));
+  A(item,"setSound:",M(cls("UNNotificationSound"),"defaultSound"));
+  Obj req=((Obj(*)(Obj,Obj,Obj,Obj,Obj))msg)(cls("UNNotificationRequest"),sel("requestWithIdentifier:content:trigger:"),M(M(cls("NSUUID"),"UUID"),"UUIDString"),item,NULL);
+  B(center,"addNotificationRequest:withCompletionHandler:",req,0);M(item,"release");
+ }break;
+ case 'T':case 'R':{
+  static Obj sounds[2];int idx=*s=='R';
+  if(!sounds[idx]){
+   char path[1200];snprintf(path,sizeof path,"%s/%s.wav",resources,idx?"received":"typingdots");
+   sounds[idx]=B(M(cls("NSSound"),"alloc"),"initWithContentsOfFile:byReference:",STR(path),0);
+  }M(sounds[idx],"play");break;}
+ case 'P':{Obj pb=M(cls("NSPasteboard"),"generalPasteboard");M(pb,"clearContents");B(pb,"setString:forType:",STR(s+1),STR("public.utf8-plain-text"));break;}
  case 'D':A(win,"performWindowDragWithEvent:",M(app,"currentEvent"));break;
  case 'M':A(win,"miniaturize:",0);break;
  case 'Q':if(live)saveGame(1);live=0;A(app,"terminate:",0);break;
@@ -107,12 +221,16 @@ int main(void){
  cls=dlsym(RTLD_DEFAULT,"objc_getClass");sel=dlsym(RTLD_DEFAULT,"sel_registerName");msg=dlsym(RTLD_DEFAULT,"objc_msgSend");
  void (*reg)(Obj)=dlsym(RTLD_DEFAULT,"objc_registerClassPair");
  Obj pool=NEW("NSAutoreleasePool");
+ if(dlopen("/System/Library/Frameworks/UserNotifications.framework/UserNotifications",RTLD_NOW|RTLD_GLOBAL))
+  center=M(cls("UNUserNotificationCenter"),"currentNotificationCenter");
  app=M(cls("NSApplication"),"sharedApplication");A(app,"setActivationPolicy:",0);
  snprintf(resources,sizeof resources,"%s",UTF(M(M(cls("NSBundle"),"mainBundle"),"resourcePath")));
  snprintf(root,sizeof root,"%s/Library/Application Support/TamaDesk",getenv("HOME"));mkdir(root,0700);
  Obj wc=subclass("NSWindow","TamaWindow");method(wc,"canBecomeKeyWindow",yes,"B@:");method(wc,"canBecomeMainWindow",yes,"B@:");reg(wc);
- Obj bc=subclass("NSObject","TamaBridge");method(bc,"userContentController:didReceiveScriptMessage:",command,"v@:@@");method(bc,"applicationWillTerminate:",ending,"v@:@");reg(bc);
- Obj bridge=NEW("TamaBridge");A(app,"setDelegate:",bridge);
+ Obj bc=subclass("NSObject","TamaBridge");method(bc,"userContentController:didReceiveScriptMessage:",command,"v@:@@");method(bc,"applicationWillTerminate:",ending,"v@:@");method(bc,"URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:",noRedirect,"v@:@@@@@");reg(bc);
+ Obj bridge=NEW("TamaBridge");
+ session=M(((Obj(*)(Obj,Obj,Obj,Obj,Obj))msg)(cls("NSURLSession"),sel("sessionWithConfiguration:delegate:delegateQueue:"),M(cls("NSURLSessionConfiguration"),"ephemeralSessionConfiguration"),bridge,M(cls("NSOperationQueue"),"mainQueue")),"retain");
+ A(app,"setDelegate:",bridge);
  Rect rect={0,0,744,680};
  win=((Obj(*)(Obj,Obj,Rect,long,long,int))msg)(M(wc,"alloc"),sel("initWithContentRect:styleMask:backing:defer:"),rect,4,2,0);
  A(win,"setTitle:",STR("TamaDesk"));A(win,"setOpaque:",0);A(win,"setBackgroundColor:",M(cls("NSColor"),"clearColor"));A(win,"setHasShadow:",0);

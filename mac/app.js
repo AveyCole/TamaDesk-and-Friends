@@ -17,7 +17,7 @@ function header(title,hint){
 function photo(i){return i===0?'v'+skin+'.png':i<10?'c'+(i-1)+'.png':'p'+(i-10)+'.png'}
 function library(mask,info){
  bits=mask;model=-1;let a=header('TamaDesk','Choose a Tama to play'),h=a.firstChild;
- for(let [txt,fn] of [['＋ Import',()=>post('O')]])h.insertBefore(btn(h,txt,fn),h.children[h.children.length-3]);
+ for(let [txt,fn] of [['♥ Friends',friends],['＋ Import',()=>post('O')]])h.insertBefore(btn(h,txt,fn),h.children[h.children.length-3]);
  let body=el(a,'div','','scroll fill');
  for(let [title,lang,start,end,cn] of [['Tamagotchi ON','English',1,4,''],['Meets','Japanese',4,10,'lav'],['Connection','English',0,1,''],['Classic','Experimental',10,20,'mini']]){
   el(el(body,'h3',title),'span',lang);
@@ -46,7 +46,7 @@ async function nextFile(){
  let reader=new FileReader();reader.onload=()=>post('I'+reader.result.split(',')[1]);reader.onerror=()=>imported(-1);reader.readAsDataURL(f)
 }
 function imported(i){if(i<0)bad++;else{bits|=1<<i;good++}nextFile()}
-function missing(){library(bits);$('hint').textContent='Import the matching ROM first.'}
+function missing(){post("X");paired=false;library(bits);$('hint').textContent='Import the matching ROM first.'}
 function startGame(i){if(!(bits&(1<<i))){post('O');return}
  if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();osc.type='square';gain=audio.createGain();gain.gain.value=0;osc.connect(gain);gain.connect(audio.destination);osc.start()}
  audio.resume();model=i;post('B'+i)
@@ -95,15 +95,16 @@ window.onkeydown=e=>{
 window.onkeyup=e=>{let i='abc'.indexOf(e.key.toLowerCase());if(i>=0)keys&=~(1<<i)};
 window.onblur=()=>{keys=0;if(running)post('S')};
 function pause(){paused=!paused;gain.gain.value=0;then=performance.now()}
-function stop(){running=false;gain.gain.value=0;post('E');model=-1}
+function stop(){paired=waitingIR=false;running=false;gain.gain.value=0;post('E');model=-1}
 function menu(){
  if($('menu')){$('menu').remove();return}
  let m=el(root,'aside');m.id='menu';el(m,'img').src='mametchi.png';el(m,'h3','TamaDesk');
+ btn(m,'Friends',()=>{stop();friends()});
  if(!model)btn(m,'Shells   ›',()=>{
   m.replaceChildren();m.style.maxHeight='540px';m.className='scroll';
   skins.forEach((n,i)=>btn(m,n,()=>{localStorage.skin=String(skin=i);m.remove();loadArt()},skin===i?'active':''))
  });
- btn(m,paused?'Resume':'Pause',()=>{pause();m.remove()});btn(m,'Speed    '+speed+'×',e=>{speed=speed===4?1:speed*2;e.target.textContent='Speed    '+speed+'×'});
+ btn(m,paused?'Resume':'Pause',()=>{pause();m.remove()});btn(m,'Speed    '+speed+'×',e=>{if(paired)return;speed=speed===4?1:speed*2;e.target.textContent='Speed    '+speed+'×'});
  btn(m,muted?'Enable sound':'Mute',()=>{muted=!muted;gain.gain.value=0;m.remove()});
  btn(m,'Choose a Tama',()=>{stop();library(bits)},'lav');btn(m,'Close',()=>post('Q'),'pink')
 }
@@ -137,4 +138,157 @@ function step(t){
  let ms=Math.min(90,Math.round(t-then));then=t;waiting=true;post('F'+ms*speed+','+mask)
 }
 requestAnimationFrame(step);setInterval(()=>{if(running)post('S')},10000);
-post('L')
+let sizeChoice=Number(localStorage.bubbleSize??1),alertMode=Number(localStorage.alertMode||0),watching=false,watchCursor='',watchMode=0;
+const alertLabels=['Alerts off','Friends only','All chats'];
+function resizeChat(delta){
+ const log=$('log'),follow=log.scrollHeight-log.scrollTop-log.clientHeight<24;
+ sizeChoice=Math.max(0,Math.min(4,sizeChoice+delta));localStorage.bubbleSize=sizeChoice;
+ log.style.fontSize=[13,15,18,21,25][sizeChoice]+'px';
+ $('sizeChoice').textContent=(sizeChoice+1)+'/5';
+ if(follow)log.scrollTop=log.scrollHeight
+}
+function permissionDenied(){
+ alertMode=0;localStorage.alertMode='0';watchCursor='';
+ if($('alertToggle')){$('alertToggle').textContent=alertLabels[0];$('hint').textContent='Allow TamaDesk notifications in System Settings to use alerts.'}
+}
+function watch(){
+ if(!myCode||!alertMode||watching)return;
+ watching=true;watchMode=alertMode;
+ post('W'+JSON.stringify({op:'watch',plaza:alertMode===2,cursor:watchCursor}))
+}
+function watchReply(_,data){
+ watching=false;
+ if(!alertMode||watchMode!==alertMode){watch();return}
+ try{
+  let j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data),c=>c.charCodeAt(0))));
+  if(!j.cursor||!Array.isArray(j.events))throw Error();
+  watchCursor=j.cursor;
+  for(let e of j.events){
+   if(e.kind==='send'&&$('log')&&room===e.room&&document.hasFocus())continue;
+   let title=e.room==='plaza'?'Tama Plaza':e.kind==='add'?'Friend request':e.kind==='invite'?'Play invite':'New message';
+   let line=title+' • '+e.name;post('N'+line);
+   if(document.hasFocus()){
+    if($('alertToast'))$('alertToast').remove();
+    let toast=btn(root,line,()=>{if(running)stop();friends()},'pink');toast.id='alertToast';
+    toast.style.cssText='position:fixed;top:20px;left:25%;width:50%;box-shadow:0 3px 10px #392a5933';
+    setTimeout(()=>toast.remove(),5000)
+   }
+  }
+  setTimeout(watch,300)
+ }catch(e){setTimeout(watch,10000)}
+}
+let room='',contacts=[],previous=null,typing=false,editTime=0,request=null,myCode='',queued=null;
+function field(p,hint,max){let x=el(p,'input');x.placeholder=hint;x.maxLength=max;return x}
+let paired=false,waitingIR=false;
+function readyIR(){
+ if(!waitingIR||!$('people')){post('X');return}
+ waitingIR=false;paired=true;speed=1;startGame(0);
+}
+function endedIR(){
+ paired=false;waitingIR=false;
+ if($('hint'))$('hint').textContent='Link ended. Send another invitation to retry.';
+}
+function hostReady(code){
+ if(!code){if($('hint'))$('hint').textContent='Could not save this server profile.';return}
+ myCode=code;friends();watch()
+}
+function friends(){
+ if(!myCode){
+  let a=header('TamaLink','Connect to your own server');
+  el(a,'h3','Server address');
+  let line=el(a,'div','','row'),address=field(line,'https://…ts.net',110);
+  address.value=localStorage.linkAddress||'';
+  btn(line,'Connect',()=>{
+   let s=address.value.trim().toLowerCase().replace(/\/$/,'');
+   if(!/^https:\/\/(?=.{3,100}$)([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/.test(s)){
+    $('hint').textContent='Enter the complete HTTPS address from the host.';return
+   }
+   localStorage.linkAddress=s;post('H'+s.slice(8))
+  });
+  el(a,'p','Choose a trusted host. Each server gets its own code. Quit and reopen TamaDesk to change servers.');
+  btn(a,'Back to library',()=>library(bits),'pink');
+  el(a,'footer','Copy your friend code after connecting and give it to the host.').id='hint';return
+ }
+ let a=header('TamaLink','Friends  •  Tama Plaza'),h=a.firstChild;
+ h.insertBefore(btn(h,'‹ Library',()=>{room='';queued=null;waitingIR=false;post('X');library(bits)}),h.children[2]);
+ let row=el(a,'div','','row');let nick=field(row,'Display name',16);nick.value=localStorage.nick||'';
+ btn(row,'Save name',()=>{localStorage.nick=nick.value.trim();sync()});
+ btn(row,'Copy my friend code',()=>{if(myCode){post('P'+myCode);$('hint').textContent='Friend code copied'}},'pink');
+ btn(row,alertLabels[alertMode],e=>{
+  alertMode=(alertMode+1)%3;localStorage.alertMode=alertMode;watchCursor='';
+  e.target.textContent=alertLabels[alertMode];if(alertMode){post('U');watch()}
+ },'lav').id='alertToggle';
+ let grid=el(a,'div','','fill');grid.style.cssText='display:grid;grid-template-columns:220px 1fr;gap:12px';
+ let left=el(grid,'div','','col fill'),right=el(grid,'div','','col fill');
+ let people=el(left,'div','','scroll fill');people.id='people';
+ const shades=['Rose','Peach','Lemon','Mint','Sky','Lilac'];
+ let shade=btn(left,'',()=>{bubbleColor=(bubbleColor+1)%6;localStorage.bubbleColor=bubbleColor;showShade()});
+ function showShade(){shade.textContent='Bubble color • '+shades[bubbleColor];shade.style.backgroundColor=guestColors[bubbleColor]}
+ showShade();
+ let add=field(left,'Friend code',14);add.style.flex='none';
+ btn(left,'Add friend',()=>{let dest=add.value.replace(/[- ]/g,'');if(/^\d{12}$/.test(dest))sync('add',dest);else $('hint').textContent='Enter a 12-digit friend code'},'lav');
+ let top=el(right,'div','','row');el(top,'div','','pink fill').id='room';
+ btn(top,'A−',()=>resizeChat(-1),'lav');el(top,'span','','').id='sizeChoice';btn(top,'A+',()=>resizeChat(1),'lav');let box=el(right,'div','','frame');el(box,'div','','scroll fill').id='log';
+ resizeChat(0);let compose=el(right,'div','','row'),input=field(compose,'Write a message',240);input.id='draft';
+ input.oninput=()=>{let now=Date.now(),start=now-editTime>3500;editTime=input.value?now:0;if(start&&editTime)sync()};
+ const send=()=>{if(input.value.trim())sync('send',room,input.value.trim())};
+ btn(compose,'Send',send);input.onkeydown=e=>{if(e.key==='Enter')send()};
+ el(a,'footer','Connecting…').id='hint';room='';contacts=[];selectRoom('')
+}
+function selectRoom(id){
+ room=id;previous=null;typing=false;editTime=0;$('draft').value='';$('log').replaceChildren();
+ $('room').textContent=id==='plaza'?'Tama Plaza  •  Public':'Your friends';sync()
+}
+function sync(op='sync',to=room,text=''){
+ if(!$('people'))return;
+ if(request){if(op!=='sync')queued=[op,to,text];return}
+ request={op,to,text};post('C'+JSON.stringify({op,to,text,color:bubbleColor,name:localStorage.nick||'',typing:op==='sync'&&Date.now()-editTime<3500}))
+}
+function reply(_,data){
+ const {op,to,text}=request;request=null;
+ if(!$('people'))return;
+ try{
+  if(!data)throw Error('Offline • retrying');
+  let j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data),c=>c.charCodeAt(0))));
+  if(j.error)throw Error(j.error);
+  missedUpdates=0;myCode=j.id;
+  if(to!=='plaza')contacts=j.friends.filter(c=>c.id!=='plaza');
+  if(op==='remove'){selectRoom('');return}
+  if(to!==room){sync();return}
+  let p=$('people');p.replaceChildren();
+  btn(p,'Tama Plaza   •   Public',()=>selectRoom('plaza'),room==='plaza'?'active':'');
+  for(let c of contacts)btn(p,c.name,()=>selectRoom(c.id),room===c.id?'active':'lav');
+  if(!room){selectRoom('plaza');return}
+  let c=contacts.find(x=>x.id===room);
+  let title=$('room');title.textContent=room==='plaza'?'Tama Plaza   •   Public':c?.name||'Friend';
+  if(j.typing)title.textContent+='    •    Typing…';
+  if(c){
+   let del=btn(title,'Remove',()=>{del.textContent='Confirm';del.onclick=()=>sync('remove')});del.style.cssText='float:right;padding:3px 12px';
+   if(c.status==='request')btn(title,'Accept',()=>sync('accept'));
+   if((bits&1)&&['online','invite','invited'].includes(c.status)){
+    let join=c.status==='invite';
+    let b=btn(title,join?'Join V3':c.status==='invited'?'Invited':'Invite V3',()=>sync(join?'join':'invite'));
+    b.disabled=c.status==='invited'||waitingIR;b.style.cssText='margin-left:6px;padding:3px 9px';
+   }
+   if(j.ready&&(bits&1)&&!waitingIR){waitingIR=true;post('J')}
+  }
+  $('draft').disabled=!!c&&['sent','request'].includes(c.status);
+  if(op==='send'&&$('draft').value.trim()===text)$('draft').value='';
+  let log=$('log'),follow=!previous||log.scrollHeight-log.clientHeight-log.scrollTop<25,notes=j.messages||[];
+  const equal=(a,b)=>a.mine===b.mine&&a.text===b.text&&a.color===b.color;
+  let k=previous?Math.min(notes.length,previous.length):0;
+  while(k&&!previous.slice(-k).every((n,i)=>equal(n,notes[i])))k--;
+  let arrived=previous&&notes.slice(k).some(n=>!n.mine);
+  if(!muted&&(arrived||j.typing&&!typing))post(arrived?'R':'T');
+  typing=j.typing;
+  if(!previous||k!==notes.length||k!==previous.length){
+   let pos=log.scrollTop;log.replaceChildren();for(let m of notes){let bubble=el(log,'div',m.text,m.mine?'mine':'');if(Number.isInteger(m.color)&&guestColors[m.color])bubble.style.backgroundColor=guestColors[m.color]}
+   log.scrollTop=follow?log.scrollHeight:pos
+  }
+  previous=notes;$('hint').textContent=room==='plaza'?'Everyone on this server can read these messages.':c?.status==='sent'?'Request sent':'Private chat'
+ }catch(e){if(op!=='sync'||!previous||++missedUpdates>=2)$('hint').textContent=op==='send'&&!data?'Send unconfirmed - check chat':e.message}
+ finally{if(queued&&!request){let args=queued;queued=null;sync(...args)}}
+}
+setInterval(()=>sync(),3000);post('L')
+
+watch();

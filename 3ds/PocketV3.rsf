@@ -120,6 +120,7 @@ AccessControlInfo:
    - ir:u
    - ir:rst
    - ptm:u
+   - ptm:sysm
    - soc:U
    - ps:ps
 SystemControlInfo:

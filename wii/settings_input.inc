@@ -3,7 +3,7 @@ static int settings(GXRModeObj *mode,int *point){
  while(!quit){
   flip^=1;u32 *dst=fb[flip];
   VIDEO_ClearFrameBuffer(mode,dst,COLOR_BLACK);paint_sides(dst);display(dst);
-  cardUI(dst,row,*point);{nfb=dst;nlabel(180,paired?"Local Wi-Fi  /  Paired":"Local Wi-Fi  /  Saves",row==6?4:2);}if(mouse)pointer(dst);
+  cardUI(dst,row,*point);{nfb=dst;nlabel(180,paired?"TamaLink  /  Paired":"TamaLink  /  Friends",row==6?4:2);}if(mouse)pointer(dst);
   VIDEO_SetNextFramebuffer(dst);VIDEO_Flush();VIDEO_WaitVSync();
   WPAD_ScanPads();PAD_ScanPads();u32 k=WPAD_ButtonsDown(0);
   if(k&WPAD_BUTTON_HOME)return -1;

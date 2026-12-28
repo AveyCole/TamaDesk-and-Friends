@@ -14,10 +14,11 @@ Set-Location $stage
 & "$bt\aapt.exe" package -f -m -J gen --custom-package org.pocketv3 -M "$src\AndroidManifest.xml" -S "$src\res" -I $jar
 if($LASTEXITCODE){throw "resources"}
 $files=(Get-ChildItem "$src\*.java").FullName
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar;$bt\core-lambda-stubs.jar" -d classes @files "$src\v3\Main.java" "$src\classic\Main.java" "gen\org\pocketv3\R.java"
+$libs=@("G:\Codex\Cache\PocketV3\okhttp-3.14.9.jar","G:\Codex\Cache\PocketV3\okio-1.17.5.jar")
+javac -classpath ($libs -join ';') -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar;$bt\core-lambda-stubs.jar" -d classes @files "$src\v3\Main.java" "$src\classic\Main.java" "gen\org\pocketv3\R.java"
 if($LASTEXITCODE){throw "javac"}
 jar cf compiled.jar -C classes .
-& "$bt\d8.bat" --lib $jar --min-api 26 --output . compiled.jar
+& "$bt\d8.bat" --lib $jar --min-api 26 --output . compiled.jar @libs
 if($LASTEXITCODE){throw "d8"}
 & "$bt\aapt.exe" package -f -M "$src\AndroidManifest.xml" -S "$src\res" -A "$src\assets" -I $jar -F raw.apk
 if($LASTEXITCODE){throw "aapt"}

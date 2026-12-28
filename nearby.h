@@ -54,9 +54,13 @@ static int network_init(void){
  nready=1;return 1;
 }
 static void dropfd(nfd *fd){if(*fd>=0)NClose(*fd);*fd=-1;}
-
+#ifdef TAMAFRIENDS
+#include "friendnet.h"
+#endif
 static void nstop(void){
-
+#ifdef TAMAFRIENDS
+ if(tl.live)fdrop();
+#endif
  dropfd(&wirefd);dropfd(&offers);dropfd(&beacons);
  paired=asking=dialing=nfound=chosen=nsent=0;advertise=0;
 }
@@ -188,7 +192,9 @@ static void nscan(uint64_t now,int skin,uint32_t broadcast){
  }
 }
 static void npump(void){
-
+#ifdef TAMAFRIENDS
+ if(tl.live){if(!fpump())nstop();return;}
+#endif
  if(!paired)return;
  if(!nsent)nsent=v3_ir_tx(nbuf,64);
  if(nsent){

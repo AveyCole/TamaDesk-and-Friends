@@ -21,7 +21,7 @@ if($LASTEXITCODE){throw "picker"}
 smdhtool --create "TamaDS" "TamaDS" "TamaDS" "$PSScriptRoot\icon.png" PocketV3.smdh
 if($LASTEXITCODE){throw "smdh"}
 $extra=@('s1port.c','p1port.c','s1\cpu.c','s1\device.c','s1\mem.c','s1\lcd.c','s1\disasm.c','s1\periph.c','s1\pn512.c','s1\nfcpeer.c','s1\link.c','s1\state.c','..\classic\cpu.c','..\classic\tamalib.c','..\classic\hw.c','..\classic\bridge.c') | ForEach-Object {Join-Path $PSScriptRoot $_}
-arm-none-eabi-gcc -O3 -I"$PSScriptRoot\.." -DV1_TS_EXACT -DV1_REGB -DV1_BZ_HW -DV1_K1_PULL @extra -Wall -mword-relocations -ffunction-sections -fdata-sections "-march=armv6k" "-mtune=mpcore" "-mfloat-abi=hard" "-mtp=soft" -D__3DS__ -I"$dk\libctru\include" -I"$dk\portlibs\3ds\include" "-specs=3dsx.specs" "$PSScriptRoot\main.c" "$PSScriptRoot\colorport.c" "$p\wii\t18\t18cpu.c" "$p\wii\t18\t18soc.c" -L"$dk\libctru\lib" -L"$dk\portlibs\3ds\lib"  -lmbedcrypto -lctru -lm -o PocketV3.elf
+arm-none-eabi-gcc -O3 -I"G:\Codex\Cache\PocketV3\mbedtls-3.6.8\include" -I"$PSScriptRoot\.." '-DMBEDTLS_USER_CONFIG_FILE="tls_config.h"' "$PSScriptRoot\..\cJSON.c" -DV1_TS_EXACT -DV1_REGB -DV1_BZ_HW -DV1_K1_PULL @extra -Wall -mword-relocations -ffunction-sections -fdata-sections "-march=armv6k" "-mtune=mpcore" "-mfloat-abi=hard" "-mtp=soft" -D__3DS__ -I"$dk\libctru\include" -I"$dk\portlibs\3ds\include" "-specs=3dsx.specs" "$PSScriptRoot\main.c" "$PSScriptRoot\colorport.c" "$p\wii\t18\t18cpu.c" "$p\wii\t18\t18soc.c" -L"$dk\libctru\lib" -L"$dk\portlibs\3ds\lib" "$b\tls\libfriends.a"  -lctru -lm -o PocketV3.elf
 if($LASTEXITCODE){throw "compile"}
 3dsxtool PocketV3.elf PocketV3.3dsx "--smdh=PocketV3.smdh" "--romfs=romfs"
 if($LASTEXITCODE){throw "3dsx"}

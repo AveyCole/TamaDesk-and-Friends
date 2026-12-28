@@ -1,6 +1,31 @@
 # Run your own TamaLink
 
-The Windows build's Friends menu supports this server. This does not enable hosted chat on the local-only ports. Nearby virtual IR does not require it.
+**[Start here for the prebuilt Pi image, Windows setup helper and client downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html)**
+
+Use Windows Friends or the Android, Wii, 3DS and Apple Silicon **Link** builds. Pick one host and enter the same address everywhere. Add each installation’s code to the host list. Your two devices can even be friends with each other. Every device has independent saves, messages and contacts. Local IR and save transfers remain separate features.
+
+### Keep an existing Pi installation
+
+Skip the image. Back up first. On Raspberry Pi OS Bookworm or newer, open Terminal and run these commands. If you already run TamaLink or have something listening on 31835, 31837, 31838 or Tailscale HTTPS 443, stop here and keep your existing setup. This guide needs those ports to itself. If you use Tailscale already, run `tailscale serve status` and `tailscale funnel status` to check before making changes.
+
+```sh
+sudo apt update
+sudo apt install -y python3-aiohttp curl unzip
+curl -fL https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Server.zip -o TamaLink-Server.zip
+unzip TamaLink-Server.zip -d TamaLink-Server
+cd TamaLink-Server
+sudo bash pi/install.sh
+```
+
+If needed, follow the [Tailscale Linux instructions](https://tailscale.com/docs/install/linux) to install it. On a new installation run `sudo tailscale up` and open its sign-in link. Skip this on an already connected Pi. Run the following command, follow any approval link shown and copy the final HTTPS address.
+
+```sh
+sudo tailscale funnel --bg --https=443 http://127.0.0.1:31838
+```
+
+To allow players, run `sudo nano /etc/tamalink/invites`. Put one 12-digit code per line, with no dashes or spaces. Save with Ctrl+O, Enter, Ctrl+X. Everyone is blocked until there is a valid list. A malformed entry blocks the whole list. Changes apply to new requests. Restart the service to close existing IR connections immediately, which also clears Plaza. Use `sudo systemctl status tamalink` to check, `sudo systemctl restart tamalink` to restart, and `sudo tailscale funnel --https=443 off` to turn off that public route. Keep the host up to date, including Tailscale. The Windows owner controls are for the dedicated image only.
+
+[Image sources, owner setup, limitations and rebuild steps](pi/README.md)
 
 ## Try it on one computer
 

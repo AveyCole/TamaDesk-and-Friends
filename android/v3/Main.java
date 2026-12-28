@@ -15,7 +15,7 @@ import java.security.MessageDigest;
 import java.util.concurrent.*;
 public class Main extends Activity {
  public void onRequestPermissionsResult(int code,String[] names,int[] grants){
-  super.onRequestPermissionsResult(code,names,grants);if(code==814){if(grants.length>0&&grants[0]==0)bluetooth();else toast("Allow nearby devices to use Bluetooth");}
+  super.onRequestPermissionsResult(code,names,grants);Alerts.permission(this,code,grants);if(code==814){if(grants.length>0&&grants[0]==0)bluetooth();else toast("Allow nearby devices to use Bluetooth");}
  }
 
  static {System.loadLibrary("pocket");}
@@ -56,7 +56,7 @@ public class Main extends Activity {
  String id=ID; SharedPreferences prefs; Toy toy; Button label; boolean running,active,paused,mute; int speed=1; long then,lastSave;
  byte[] pixels=new byte[970],save,packet=new byte[64];String[][] rows; int skin;
  AudioTrack track;short[] sound=new short[6400];int phase;
- volatile LocalIR link;
+ volatile LocalIR link;volatile okhttp3.WebSocket remote;volatile int epoch;
  BlockingQueue<byte[]> incoming=new ArrayBlockingQueue<>(64),outgoing=new ArrayBlockingQueue<>(64);
  void toast(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
  void pick(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");startActivityForResult(i,2);}
@@ -79,7 +79,7 @@ public class Main extends Activity {
  if(file.getBaseFile().exists()){byte[] old=file.readFully();if(state(old,1)==0)throw new IOException("Invalid save");}
  running=true;then=SystemClock.uptimeMillis();update();}
  void persist(){if(!running)return;state(save,0);AtomicFile f=new AtomicFile(new File(getFilesDir(),id+".sav"));FileOutputStream os=null;try{os=f.startWrite();os.write(save);f.finishWrite(os);org.pocketv3.TamaWidget.capture(toy,9);}catch(Exception e){f.failWrite(os);toast("Could not save");}}
- void update(){label.setText(running?"☰   "+rows[skin][12]+"    ·    "+(paused?"Paused":speed+"×")+(link==null?"":link.ready?"    IR":"    Pairing…"):"Open ROM   ·   BIN or ZIP");}
+ void update(){label.setText(running?"☰   "+rows[skin][12]+"    ·    "+(paused?"Paused":speed+"×")+(remote!=null?"    TamaLink":link==null?"":link.ready?"    IR":"    Pairing…"):"Open ROM   ·   BIN or ZIP");}
  int generation;protected void onCreate(Bundle b){super.onCreate(b);generation=org.pocketv3.LivePet.take();
  prefs=getPreferences(0);skin=prefs.getInt("skin",1);mute=prefs.getBoolean("mute",false);
  try{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("skins.csv")));ArrayList<String[]> a=new ArrayList<>();String line;while((line=r.readLine())!=null)a.add(line.split(","));rows=a.toArray(new String[0][]);r.close();}catch(Exception ex){throw new RuntimeException(ex);}
@@ -89,16 +89,17 @@ public class Main extends Activity {
  try{track=new AudioTrack(AudioManager.STREAM_MUSIC,32000,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(8192,AudioTrack.getMinBufferSize(32000,4,2)),AudioTrack.MODE_STREAM);track.play();}catch(Exception e){track=null;}
  }
  void speedMenu(){new org.pocketv3.Pastel(this).menu("Speed","Playing at "+speed+"×",new String[]{"1×    Normal","2×    Fast","4×    Extra fast"},(d,i)->{speed=1<<i;update();});}
- void menu(){String[] opts={"Choose shell",paused?"Resume":"Pause",mute?"Enable sound":"Mute","Speed    "+speed+"×",link!=null?"Disconnect IR":"Local infrared","Open BIN or ZIP","Controls"};
+ void menu(){String[] opts={"Choose shell",paused?"Resume":"Pause",mute?"Enable sound":"Mute","Speed    "+speed+"×",link!=null||remote!=null?"Disconnect IR":"Local infrared","Open BIN or ZIP","Controls","Friends"};
  new Pastel(this).menu("Connection V3",rows[skin][12],opts,(d,i)->{switch(i){
  case 0:String[] names=new String[rows.length];for(int j=0;j<names.length;j++)names[j]=rows[j][12];new Pastel(this).show("Shells","Choose your favorite",names,rows,skin,null,(dialog,k)->toy.change(k));break;
  case 1:paused=!paused;break;case 2:mute=!mute;prefs.edit().putBoolean("mute",mute).apply();break;
- case 3:if(link!=null){toast("IR uses normal speed");break;}speedMenu();break;
- case 4:if(link!=null)closeIR();else network();break;
+ case 3:if(link!=null||remote!=null){toast("IR uses normal speed");break;}speedMenu();break;
+ case 7:Friends.open(this);break;
+ case 4:if(link!=null||remote!=null)closeIR();else network();break;
  
  case 5:pick();break;
  case 6:new Pastel(this).menu("Controls","Connection V3",new String[]{"A    Move to the next icon","B    Confirm or set the clock","C    Go back","Swipe to change shells"},(dlg,k)->{});break;}update();});}
- void closeIR(){
+ void closeIR(){epoch++;if(remote!=null){remote.cancel();remote=null;}
   LocalIR old=link;link=null;if(old!=null)old.cancel();
   incoming.clear();outgoing.clear();
  }
@@ -137,7 +138,7 @@ public class Main extends Activity {
  for(int i=0;i<dt*speed;i++){int keys=held;for(int j=0;j<3;j++)if(taps[j]>0){keys|=1<<j;taps[j]--;}
  int hz=tick(1,keys,pixels);if(speed==1&&!mute&&track!=null)for(int s=0;s<32;s++){phase=(phase+hz)%32000;sound[count++]=(short)(hz==0?0:phase<16000?2500:-2500);}}
  if(count>0)track.write(sound,0,count,AudioTrack.WRITE_NON_BLOCKING);
- int n=wire(packet,0);if(n>0&&link!=null&&link.ready&&!outgoing.offer(Arrays.copyOf(packet,n))){closeIR();update();toast("IR queue full");}
+ int n=wire(packet,0);if(n>0&&remote!=null){if(!remote.send(okio.ByteString.of(packet,0,n)))closeIR();}else if(n>0&&link!=null&&link.ready&&!outgoing.offer(Arrays.copyOf(packet,n))){closeIR();update();toast("IR queue full");}
  if(now-lastSave>15000){lastSave=now;persist();}invalidate();}
  postOnAnimation(this);}
  protected void onDraw(Canvas c){scale=Math.min(getWidth()/448f,getHeight()/550f);ox=(getWidth()-440*scale)/2;oy=(getHeight()-540*scale)/2;c.save();c.translate(ox,oy);c.scale(scale,scale);

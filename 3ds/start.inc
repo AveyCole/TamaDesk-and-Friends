@@ -15,11 +15,13 @@ static void game_frame(void){
  status_icons();
 }
 #include "../nearui.h"
+#include "lid_menu.inc"
 static int start_menu(int library,int *found,int cur){
  int pos=0,confirm=library,dirty=1,saved=0,error=0,first=0;off();
  while(aptMainLoop()){
-  int ids[]={0,shells?(current?60:21)+face:20,3+theme,1+muted,saved?19:18,8,9,62,12+ir_mode,15,16+active_low};
-  int count=confirm?2:current?8:11;
+  int ids[]={0,shells?(current?60:21)+face:20,3+theme,1+muted,saved?19:18,8,9,62,12+ir_mode,15,16+active_low,0};
+  int count=confirm?2:current?8:12;
+  if(!current&&!confirm){memmove(ids+5,ids+4,7*sizeof *ids);ids[4]=63;}
   if(confirm){ids[0]=10;ids[1]=11;}
   if(pos<first)first=pos;
   if(pos>=first+5)first=pos-4;
@@ -33,7 +35,13 @@ static int start_menu(int library,int *found,int cur){
     }
    }
    memcpy(lower,menus[error?2:confirm],sizeof menus[0]);
-   for(int i=0;i<5&&i+first<count;i++){if(!confirm&&paused&&first+i==0)nlabel(56,"Resume",pos==0?4:2);else if(ids[first+i]==62)nlabel(56+i*29,paired?"Local Wi-Fi  /  Paired":"Local Wi-Fi  /  Saves",pos==first+i?4:2);else menu_row(i,ids[first+i],pos==first+i);}
+   for(int i=0;i<5&&i+first<count;i++){
+    int row=first+i,focus=pos==row,bg=focus?4:2;
+    if(!confirm&&paused&&row==0)nlabel(56,"Resume",bg);
+    else if(ids[row]==63)nlabel(56+i*29,"Lid and lights",bg);
+    else if(ids[row]==62)nlabel(56+i*29,paired?"TamaLink  /  Paired":"TamaLink  /  Friends",bg);
+    else menu_row(i,ids[row],focus);
+   }
    if(!confirm){rect(lower,296,56,3,142,0xd75c);rect(lower,296,56+first*142/count,3,710/count,0xe3b1);}
    present_frame();dirty=0;
   }
@@ -51,6 +59,7 @@ static int start_menu(int library,int *found,int cur){
   int d=k&KEY_LEFT?-1:k&(KEY_RIGHT|KEY_A)?1:0;if(!d)continue;
   int id=ids[pos];
   if(id==0&&k&KEY_A){paused=0;return 0;}
+  if(id==63){lid_menu();continue;}
   if(id==62){if(k&KEY_A){ir_mode=0;off();nscreen();if(paired){paused=0;return 0;}}continue;}
   if(id>=20){choose_shell(face+d);continue;}
   if(id==1||id==2){muted=!muted;continue;}

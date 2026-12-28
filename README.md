@@ -1,5 +1,7 @@
 # TamaDesk and Friends
 
+**[Get the Pi image and join a household](https://aveycole.github.io/TamaDesk-and-Friends/host.html)**
+
 **[Choose your system and download](https://aveycole.github.io/TamaDesk-and-Friends/)** · [Shell gallery](https://aveycole.github.io/TamaDesk-and-Friends/#shells) · [All releases](https://github.com/AveyCole/TamaDesk-and-Friends/releases)
 
 [Read the eight-page manual](TamaDesk-Guide.pdf) · [Download PDF](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.pdf) · [Offline HTML](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.html)
@@ -34,7 +36,7 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 
 For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. The console list includes additional variants beyond the desktop library. Classic support is experimental.
 
-Local play needs no server. Windows Friends is optional and requires you to supply your own server. Other builds here do not connect to a hosted chat service.
+Local play needs no server. For optional internet play use the [TamaLink setup guide and Link downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html). One Raspberry Pi can host Windows, Android, Wii, 3DS and Apple Silicon clients. Each installation has its own friend code and save data. The original v1.0.0 Android, Apple Silicon and console downloads remain local-only.
 
 ## Source
 
