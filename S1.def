@@ -3,3 +3,6 @@ EXPORTS
  s1_open
  s1_save
  s1_frame
+ s1_wait
+ s1_autosave
+ s1_pcm

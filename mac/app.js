@@ -100,8 +100,8 @@ window.onkeydown=e=>{
 };
 window.onkeyup=e=>{let i='abc'.indexOf(e.key.toLowerCase());if(i>=0)keys&=~(1<<i)};
 window.onblur=()=>{keys=0;if(running)post('S')};
-function pause(){paused=!paused;post('Z'+Number(paused));gain.gain.value=0;then=performance.now()}
-function stop(){paired=waitingIR=false;running=false;gain.gain.value=0;post('E');model=-1}
+function pause(){quietPix();paused=!paused;post('Z'+Number(paused));gain.gain.value=0;then=performance.now()}
+function stop(){quietPix();paired=waitingIR=false;running=false;gain.gain.value=0;post('E');model=-1}
 function menu(){
  if($('menu')){$('menu').remove();return}
  let m=el(root,'aside');m.id='menu';el(m,'img').src='mametchi.png';el(m,'h3','TamaDesk');
@@ -111,13 +111,26 @@ function menu(){
   skins.forEach((n,i)=>btn(m,n,()=>{localStorage.skin=String(skin=i);m.remove();loadArt()},skin===i?'active':''))
  });
  btn(m,paused?'Resume':'Pause',()=>{pause();m.remove()});btn(m,'Speed    '+speed+'×',e=>{if(paired)return;speed=speed===4?1:speed*2;e.target.textContent='Speed    '+speed+'×'});
- btn(m,muted?'Enable sound':'Mute',()=>{muted=!muted;gain.gain.value=0;m.remove()});
+ btn(m,muted?'Enable sound':'Mute',()=>{muted=!muted;quietPix();gain.gain.value=0;m.remove()});
  if(!model)btn(m,'Care alerts   '+(localStorage.careV3==='1'?'On':'Off'),()=>{
   localStorage.careV3=localStorage.careV3==='1'?'0':'1';post('A'+localStorage.careV3);m.remove()
  });
  btn(m,'Choose a Tama',()=>{stop();library(bits)},'lav');btn(m,'Close',()=>post('Q'),'pink')
 }
 const lcd=document.createElement('canvas');lcd.width=lcd.height=128;const lc=lcd.getContext('2d'),pic=lc.createImageData(128,128);
+let soundAt=0, pixGain;
+function quietPix(){if(pixGain){pixGain.disconnect();pixGain=null}soundAt=0}
+function pixSound(n,data){
+ if(!running||paused||muted||model<49||!audio||!n)return;
+ if(!pixGain){pixGain=audio.createGain();pixGain.connect(audio.destination)}
+ const now=audio.currentTime;
+ if(soundAt>now+.13)return;
+ const raw=atob(data),buffer=audio.createBuffer(1,n,32000),channel=buffer.getChannelData(0);
+ for(let i=0;i<n;i++)channel[i]=((raw.charCodeAt(i*2)|(raw.charCodeAt(i*2+1)<<8))<<16>>16)/32768;
+ const source=audio.createBufferSource();source.buffer=buffer;source.connect(pixGain);
+ if(soundAt<=now)soundAt=now+.035;
+ source.start(soundAt);soundAt+=n/32000;
+}
 let lastFrame;function frame(hz,data){lastFrame=data;
  waiting=false;if(!running)return;
  if(!paused&&!muted&&hz>0&&hz<7900){osc.frequency.value=hz;gain.gain.value=.045}else gain.gain.value=0;

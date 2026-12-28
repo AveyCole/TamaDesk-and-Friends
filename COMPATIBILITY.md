@@ -51,9 +51,10 @@ For ON and Meets, **☰ → Real time** is a separate clock option. With backgro
 
 ## Limits
 
+- m!x and Pix now keep button or frame timing when saving. Windows, Apple Silicon and Android write their periodic m!x and Pix snapshots on a worker thread. Closing a game waits for the save. Older saves still open. After recovery from a damaged save, the rejected file is retained with a .bad suffix.
 - Classic, m!x and Pix are experimental. Tests cover boot and saves. They do not cover a full lifespan, every mini-game or every console. The later Classic models have limited icons and controls. Some editions share a shell photo within a family.
 - The 25 additional Color, m!x and Pix entries use device-local saves. Pi and LAN transfers are unavailable for them. Wireless pet connections are limited to Connection V3.
-- Pix supports the two Sonix dumps. Use A and C together for the shutter input. Camera feed, QR exchange and Pix audio are unavailable. Pix Wave 1 uses a different image format and did not boot in this core.
+- Pix supports the two Sonix dumps. Use A and C together for the shutter input. Wave 2 and Party can play their own audio. On Android, open the Pix menu, choose **Turn on Pix camera**, grant permission, then enter the camera in the game. Tap **Camera on • Shutter** to take a picture. The rear camera stays active until you turn it off or leave the game. Images go to the emulated sensor. Pictures taken by the game can be stored in the local save. No camera input on other platforms yet. QR exchange is unverified. Pix Wave 1 uses a different image format and did not boot in this core.
 - Smart, Paradise, Uratama, Tama-Go, Friends and Mini 2017 are outside this release. Other firmware hashes require individual testing.
 
 The m!x and Pix integrations use [TamaCube](extended/README.md). Shell photography comes from [TamaShell m!x](https://www.tamashell.com/mix) and [TamaShell Pix](https://www.tamashell.com/pix). Run `python tests/catalog.py` to check the platform manifests, or add the path of a private ZIP to check every revision locally.

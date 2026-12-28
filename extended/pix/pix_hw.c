@@ -422,9 +422,33 @@ static void cap_wr(uint32_t a, uint32_t v) {
 // pixhw.Capture._line. With 8-line strips (+0 bit 9) a strip holds Y Cb Cr 4:2:2 MCUs, as the JPEG blocks take them (README
 // "Download codes": the code reader reads them so): line r of the strip is row r of each 16 x 8 piece's four 8 x 8 blocks
 // (Y left, Y right, Cb, Cr) at piece * 256 + block * 64 + r * 8; else the lines one after another.
+#ifdef __ANDROID__
+// The UI and the emulator tick on the same thread. Latch a complete
+// sensor image only at line zero, even if a new one arrives mid-scan.
+static uint8_t pending_cam[CAM_BYTES], live_cam[CAM_BYTES];
+static int next_cam;
+void pix_phone_camera(const uint8_t *pixels) {
+    if (!pixels) {
+        next_cam = 0;
+        M.camera = NULL;
+        memset(live_cam, 0, sizeof live_cam);
+        memset(pending_cam, 0, sizeof pending_cam);
+        return;
+    }
+    memcpy(pending_cam, pixels, CAM_BYTES);
+    next_cam = 1;
+}
+#endif
 static void cap_line(void) {
     Capture *c = &M.cap;
     uint64_t n = (uint64_t)(io_get(CAP + 0x10) ? io_get(CAP + 0x10) : PIX_CAM_W) * 2, at = c->line * n;
+#ifdef __ANDROID__
+    if (!c->line && next_cam) {
+        memcpy(live_cam, pending_cam, CAM_BYTES);
+        M.camera = live_cam;
+        next_cam = 0;
+    }
+#endif
     if (M.camera && at + n <= CAM_BYTES) {
         if ((io_get(CAP) & 0x200) && !(n % 32)) {
             uint32_t base = c->ptr - (uint32_t)((c->line & 7) * n), r8 = (uint32_t)(c->line & 7) * 8;

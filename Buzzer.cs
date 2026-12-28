@@ -24,6 +24,17 @@ sealed class Buzzer : IDisposable {
  if(hz==0&&!audible&&offset==0)return;
  if(hz>0)audible=true;
  for(int i=0;i<32;i++){phase=(phase+hz)%Rate;samples[offset++]=(short)(hz==0?0:phase<Rate/2?2300:-2300);}
+ FlushBlock();
+ }
+ public void Play(short[] pcm,int count,bool muted){
+ for(int i=0;i<count;i++){
+ short value=muted?(short)0:pcm[i];
+ if(value!=0)audible=true;
+ samples[offset++]=value;
+ if(offset==samples.Length)FlushBlock();
+ }
+ }
+ void FlushBlock(){
  if(offset<samples.Length)return;
  offset=0;if(!audible)return;audible=false;
  if(handle==IntPtr.Zero){

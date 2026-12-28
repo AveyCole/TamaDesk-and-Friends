@@ -1,10 +1,10 @@
 # TamaDesk and Friends
 
-**[Download TamaDesk 1.3.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
+**[Download TamaDesk 1.3.1 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
 
-**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.3.0)
+**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.3.1)
 
-**Android 3.5.0** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.0/TamaDroid-Link.apk)
+**Android 3.5.2** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDroid-Link.apk)
 
 Update the same edition you have installed. Tap **＋ Import**, choose the complete patched BIN or a ZIP containing it, and choose **English** above the Meets shells. Both editions recognize six [English firmware revisions](android/assets/meets-en.csv) by SHA-256, including renamed files in subfolders. Other revisions and patch files alone will not match. Changing languages selects a separate save and requires the corresponding firmware.
 
@@ -46,9 +46,13 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 | WiiTama-Link.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
 | TamaDS-Link.zip | Copy 3ds and cias to the SD root. Place named BIN files in 3ds/PocketV3. Launch the 3DSX with Homebrew Launcher or install the CIA on a homebrew-enabled system. |
 
+The Windows helper is optional. For a 3DS, you can instead copy the extracted `3ds` and `cias` folders to your SD card, then place even a single matching BIN file in `/3ds/PocketV3/` using its filename from `models.csv`.
+
 For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. All five systems share one catalog. Classic support is experimental.
 
 Local play needs no server. For optional internet play use the [TamaLink setup guide and Link downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html). One Raspberry Pi can host Windows, Android, Wii, 3DS and Apple Silicon clients. Keep separate profiles or [link your own devices](https://aveycole.github.io/TamaDesk-and-Friends/host.html#sync). Use Save to Pi and Resume from Pi manually. The original v1.0.0 Android, Apple Silicon and console downloads remain local-only.
+
+On Android, open Pix Wave 2 or Party, then choose **☰ → Turn on Pix camera**. Allow camera access and use the camera feature inside the game. Tap **Camera on • Shutter** to press the shutter. Switching apps or locking your phone turns the camera off.
 
 Choose **More color models** on Windows for P’s, 4U, iD, Plus Color, m!x and Pix. m!x and Pix are experimental. See [TamaCube credits](extended/README.md) and [shell photo sources](shell-sources.txt).
 

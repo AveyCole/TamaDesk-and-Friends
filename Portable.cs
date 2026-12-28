@@ -13,6 +13,9 @@ class Portable:Form {
  [DllImport("S1.dll")]static extern int s1_open(int id,byte[] data,int len,string file);
  [DllImport("S1.dll")]static extern int s1_frame(int ms,int buttons,[Out]int[] pixels);
  [DllImport("S1.dll")]static extern int s1_save();
+ [DllImport("S1.dll")]static extern int s1_autosave();
+ [DllImport("S1.dll")]static extern int s1_pcm([Out] short[] buffer,int count);
+ readonly short[] sensorAudio=new short[2048];
  bool extra;
  static int[,] fit={
   {99,92,78,70,161,168,129,161,18,1,182,199},
@@ -46,7 +49,7 @@ class Portable:Form {
  string path;byte[] rom;Buzzer sound=new Buzzer();
  Timer timer=new Timer{Interval=15};
  void LoadPet(byte[] data){if(initPet(rom)==0||(data!=null&&thawPet(data,data.Length)==0))throw new InvalidDataException("Cannot open portable save.");}
- void SavePet(){if(extra){if(s1_save()==0){pause=true;MessageBox.Show("Save failed. Keep this window open and check disk space.","TamaDesk");}return;}var b=new byte[freezePet(null)];if(freezePet(b)!=b.Length)throw new IOException();
+ void SavePet(bool periodic=false){if(extra){if((periodic?s1_autosave():s1_save())==0){pause=true;MessageBox.Show("Save failed. Keep this window open and check disk space.","TamaDesk");}return;}var b=new byte[freezePet(null)];if(freezePet(b)!=b.Length)throw new IOException();
  File.WriteAllBytes(path+".new",b);if(File.Exists(path))File.Replace(path+".new",path,path+".bak");else File.Move(path+".new",path);}
  public Portable(int n,string cart,string home,string title,int slot=-1){
  if(slot<0)slot=n;
@@ -69,11 +72,16 @@ class Portable:Form {
  MouseUp+=delegate{mouse=0;drag=Point.Empty;};Deactivate+=delegate{mouse=keys=0;drag=Point.Empty;};
  KeyDown+=(o,e)=>{if(e.KeyValue>=65&&e.KeyValue<=67)keys|=1<<(e.KeyValue-65);};
  KeyUp+=(o,e)=>{if(e.KeyValue>=65&&e.KeyValue<=67)keys&=~(1<<(e.KeyValue-65));};
+ int[] previousFrame=new int[16384];
  var clock=System.Diagnostics.Stopwatch.StartNew();long last=0,saved=0;
  timer.Tick+=delegate{long now=clock.ElapsedMilliseconds;int delta=(int)Math.Min(64,now-last);last=now;if(pause)return;
- for(int i=0;i<delta;i+=4){int ms=Math.Min(4,delta-i),hz=extra?s1_frame(ms,mouse|keys,i+ms>=delta?pixels:null):tickPet(ms,mouse|keys,pixels);for(int j=0;j<ms;j++)sound.Push(mute?0:hz);}
- var data=lcd.LockBits(new Rectangle(0,0,128,128),ImageLockMode.WriteOnly,lcd.PixelFormat);Marshal.Copy(pixels,0,data.Scan0,16384);lcd.UnlockBits(data);Invalidate();
- if(now-saved>20000){SavePet();saved=now;}};
+ for(int i=0;i<delta;i+=4){int ms=Math.Min(4,delta-i),hz=extra?s1_frame(ms,mouse|keys,i+ms>=delta?pixels:null):tickPet(ms,mouse|keys,pixels);if(slot<49)for(int j=0;j<ms;j++)sound.Push(mute?0:hz);}
+ if(slot>=49&&delta>0){s1_pcm(sensorAudio,delta*32);sound.Play(sensorAudio,delta*32,mute);}
+ int same=0;while(same<pixels.Length&&previousFrame[same]==pixels[same])same++;
+ if(same<pixels.Length){
+ Array.Copy(pixels,previousFrame,pixels.Length);
+ var data=lcd.LockBits(new Rectangle(0,0,128,128),ImageLockMode.WriteOnly,lcd.PixelFormat);Marshal.Copy(pixels,0,data.Scan0,16384);lcd.UnlockBits(data);Invalidate();}
+ if(now-saved>20000){SavePet(true);saved=now;}};
  FormClosing+=delegate{timer.Stop();SavePet();sound.Dispose();};timer.Start();}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;
  if(extra){

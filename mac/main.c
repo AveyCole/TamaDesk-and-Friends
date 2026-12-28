@@ -23,6 +23,7 @@ static char root[1024],resources[1024],token[80];
 static int live;
 extern int beginGame(int,unsigned char*,int,const char*);
 extern void saveGame(int);
+extern int takePixAudio(int16_t*,int);
 extern int tickGame(int,int,unsigned char*,int*);
 #include "models.h"
 static void js(const char*s){B(view,"evaluateJavaScript:completionHandler:",STR(s),0);}
@@ -240,6 +241,9 @@ static void command(Obj self,Obj cmd,Obj controller,Obj message){
    if(catching){if(now-lastTick<(uint64_t)ms)ms=(int)(now-lastTick);catching=0;}
    lastTick=now;
    int count=tickGame(ms,buttons,buf,&hz);careSignal(now);if(wire)pumpIR();sendData(blob(buf,count),"frame",hz);
+   static int16_t samples[4096];
+   int got=takePixAudio(samples,ms>128?4096:32*ms);
+   if(got>0)sendData(blob(samples,got*2),"pixSound",got);
   }break;}
  case 'S':if(live)saveGame(0);break;
  case 'E':disconnectIR();if(live)saveGame(1);live=0;break;

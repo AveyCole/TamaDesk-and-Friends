@@ -5,7 +5,7 @@
 int classic_boot(const unsigned char*,int,int);
 int classic_tick(int,int,unsigned char*);
 int classic_state(unsigned char*,int,int);
-int s1_save(void),s1_tick(int,int),s1_open(int,const unsigned char*,int,const char*);
+int s1_autosave(void),s1_save(void),s1_tick(int,int),s1_open(int,const unsigned char*,int,const char*);
 void s1_close(void);
 const uint16_t *s1_pic(void);
 static int model=-1,sz;
@@ -56,7 +56,7 @@ int beginGame(int i,unsigned char *data,int size,const char *dir){
  if(!sz)return 0;
  model=i;snprintf(savepath,sizeof savepath,"%s/model%d.sav",dir,i);store(1);if(i==24)tg18_set_keep_awake(toy,1);return 1;
 }
-void saveGame(int close){store(0);if(close){if(model>=26)s1_close();model=-1;}}
+void saveGame(int close){if(!close&&model>=42){s1_autosave();return;}store(0);if(close){if(model>=26)s1_close();model=-1;}}
 int tickGame(int ms,int mask,unsigned char *out,int *hz){
  *hz=0;if(model<0)return 0;
  if(model==0){*hz=advance(ms,mask,out);return 970;}
@@ -68,4 +68,9 @@ int tickGame(int ms,int mask,unsigned char *out,int *hz){
  tg18_set_buttons(toy,mask);tg18_run_us(toy,ms*1000);*hz=tg18_tone_hz(toy);
  if(tg18_picture_count(toy))memcpy(frame,tg18_picture(toy),sizeof frame);
  memcpy(out,frame,sizeof frame);return sizeof frame;
+}
+
+int s1_pcm(int16_t*,int);
+int takePixAudio(int16_t *out,int n){
+ return model>=49?s1_pcm(out,n):0;
 }

@@ -24,6 +24,9 @@ public final class TamaWidget extends AppWidgetProvider {
  public static void capture(View v,int model){
   if(v==null||v.getWidth()<1||v.getHeight()<1)return;
   Context c=v.getContext().getApplicationContext();
+  boolean needed=false;
+  for(int widget:ids(c))if(prefs(c).getInt("pet"+widget,-1)==model){needed=true;break;}
+  if(!needed)return;
   float scale=Math.min(360f/v.getWidth(),440f/v.getHeight());
   Bitmap b=Bitmap.createBitmap(Math.max(1,Math.round(scale*v.getWidth())),Math.max(1,Math.round(scale*v.getHeight())),Bitmap.Config.ARGB_8888);
   Canvas canvas=new Canvas(b);canvas.scale(scale,scale);v.draw(canvas);

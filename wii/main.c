@@ -77,6 +77,30 @@ static void picture_mode(GXRModeObj *mode){
 }
 static s16 tone[320] ATTRIBUTE_ALIGN(32);
 static int lastHz;
+int s1_pcm(int16_t*,int);
+static s16 pixBlocks[3][640] ATTRIBUTE_ALIGN(32);
+static int pixIndex,pixCount;
+static void stopPix(void){
+ if(model>=49){ASND_StopVoice(1);pixIndex=pixCount=0;}
+}
+static void pixSound(int ms,int quiet){
+ if(quiet){
+  s16 discard[32];for(int i=0;i<ms;i++)s1_pcm(discard,32);
+  stopPix();return;
+ }
+ // Feed complete, cache-aligned blocks to the Wii mixer.
+ while(1){
+  s16 *block=pixBlocks[pixIndex];
+  if(ASND_TestPointer(1,block)>0)return;
+  if(pixCount<640)pixCount+=s1_pcm(block+pixCount,640-pixCount);
+  if(pixCount<640)return;
+  DCFlushRange(block,1280);
+  if(ASND_StatusVoice(1)==SND_UNUSED){
+   if(ASND_SetVoice(1,VOICE_MONO_16BIT,32000,0,block,1280,150,150,NULL)!=SND_OK)return;
+  }else if(ASND_TestVoiceBufferReady(1)!=1||ASND_AddVoice(1,block,1280)!=SND_OK)return;
+  pixIndex=(pixIndex+1)%3;pixCount=0;
+ }
+}
 static void sound(int hz){
  if(hz<=0||hz>MAX_PITCH/8)hz=0;
  if(hz==lastHz)return;
@@ -159,7 +183,7 @@ int main(void){
  WPAD_ScanPads();PAD_ScanPads();u32 k=WPAD_ButtonsHeld(0),key=WPAD_ButtonsDown(0);u16 pad=PAD_ButtonsHeld(0);
  if((key&WPAD_BUTTON_HOME)||(pad&PAD_BUTTON_START))break;
  if((key&WPAD_BUTTON_MINUS)||(PAD_ButtonsDown(0)&PAD_BUTTON_Y)){
-  sound(0);
+  sound(0);stopPix();
   int result=(key&WPAD_BUTTON_MINUS)?settings(&mode,&pointplay):1;
   if(result<0)break;
   if(result==1){if(save_tama()){switching=1;break;}notice(3);}
@@ -177,7 +201,7 @@ int main(void){
  for(int i=0;i<3;i++){if(mask&(1<<i))pulse[i]=90;if(pulse[i]>0){mask|=1<<i;pulse[i]-=ms;}}
  if(!paused&&ms>0)hz=advance_tama(ms,mask);
  if(!model&&!paused)npump();
- sound(paused||silent?0:hz);
+ if(model>=49)pixSound(ms,paused||silent);else sound(paused||silent?0:hz);
  flip^=1;if(pointplay)clear=2;if(clear){VIDEO_ClearFrameBuffer(&mode,fb[flip],COLOR_BLACK);paint_sides(fb[flip]);clear--;}display(fb[flip]);if(pointplay)pointer(fb[flip]);
  int status=paused?1:(model>0&&model<16&&!tg18_power(toy)?2:0);
  if(!model&&!paused&&callBanner&&!paired){
@@ -192,7 +216,7 @@ int main(void){
  VIDEO_SetNextFramebuffer(fb[flip]);VIDEO_Flush();VIDEO_WaitVSync();
  if(!status&&now-saved>(((model>=17&&model<=32)||model>=42)?180000:30000)){save_tama();saved=now;}
  }
- sound(0);
+ sound(0);stopPix();
  if(!switching)save_tama();
  nstop();close_tama();
  if(!switching)break;

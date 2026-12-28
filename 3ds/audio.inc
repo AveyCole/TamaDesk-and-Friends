@@ -1,11 +1,18 @@
+int s1_pcm(int16_t*,int);
 static int gain,previousHz,level;
 static void audio(int hz){
+ int16_t samples[32]={0};
+ if(current>=49&&!paused)s1_pcm(samples,32);
  if(!pcm)return;
  ndspWaveBuf*w=waves+slot;
  if(w->status==NDSP_WBUF_QUEUED||w->status==NDSP_WBUF_PLAYING)return;
  int on=hz>0&&hz<7900&&!muted&&!paused;
  if(on)previousHz=hz;
  for(int j=0;j<16;j++){
+  if(current>=49){
+   pcm[256*slot+idx++]=muted||paused?0:(samples[j*2]+samples[j*2+1])/2;
+   continue;
+  }
   phase+=previousHz;if(phase>=16000)phase-=16000;
   if(on&&gain<32)gain++;else if(!on&&gain>0)gain--;
   int amplitude=gain*90;

@@ -23,3 +23,24 @@ JNIEXPORT jint JNICALL Java_org_pocketv3_ColorGame_runS1(JNIEnv *env,jclass cls,
  (*env)->ReleaseIntArrayElements(env,frame,pixels,0);return hz;
 }
 JNIEXPORT jint JNICALL Java_org_pocketv3_ColorGame_saveS1(JNIEnv *env,jclass cls){return s1_save();}
+
+int s1_autosave(void);
+JNIEXPORT jint JNICALL Java_org_pocketv3_ColorGame_autoSaveS1(JNIEnv *env,jclass cls){return s1_autosave();}
+
+void pix_phone_camera(const uint8_t *);
+JNIEXPORT void JNICALL Java_org_pocketv3_ColorGame_sensor(JNIEnv *env,jclass cls,jbyteArray data){
+ if(!data){pix_phone_camera(NULL);return;}
+ if((*env)->GetArrayLength(env,data)!=320*240*2)return;
+ jbyte *p=(*env)->GetByteArrayElements(env,data,NULL);
+ if(!p)return;
+ pix_phone_camera((const uint8_t *)p);
+ (*env)->ReleaseByteArrayElements(env,data,p,JNI_ABORT);
+}
+
+int s1_pcm(int16_t*,int);
+JNIEXPORT void JNICALL Java_org_pocketv3_ColorGame_readPixAudio(JNIEnv *env,jclass cls,jshortArray data,jint n){
+ if(!data||n<=0||n>2048||n>(*env)->GetArrayLength(env,data))return;
+ int16_t block[2048]={0};
+ s1_pcm(block,n);
+ (*env)->SetShortArrayRegion(env,data,0,n,block);
+}
