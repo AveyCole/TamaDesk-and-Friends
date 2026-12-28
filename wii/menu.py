@@ -29,7 +29,7 @@ text(230,410,'A   Play',17)
 text(435,410,'HOME   Exit',17)
 text(321,410,'+   Fit TV',17)
 bg=im
-items=['Connection V3','ON Fairy','ON Magic','ON Wonder Garden','Meets Fairy','Meets Magic','Meets Fantasy','Meets Pastel','Meets Sanrio','Meets Sweets','Meets Fairy','Meets Magic','Meets Fantasy','Meets Pastel','Meets Sanrio','Meets Sweets','Original P1','P\x27s','4U+','4U','iD','iD L','Plus Color','Plus Color Hexagon']
+items=['Connection V3', 'ON Fairy', 'ON Magic', 'ON Wonder Garden', 'Meets Fairy', 'Meets Magic', 'Meets Fantasy', 'Meets Pastel', 'Meets Sanrio', 'Meets Sweets', 'Meets Fairy', 'Meets Magic', 'Meets Fantasy', 'Meets Pastel', 'Meets Sanrio', 'Meets Sweets', 'Original P1', 'P’s', '4U+', '4U', 'iD', 'iD L', 'Plus Color', 'Hexagon', 'P’s', '4U+', '4U', 'iD', 'iD L', 'Plus Color', 'Princess Spacy', 'iD L 15th', 'iD Lovely Melody', 'P1', 'P2', 'Angel', 'Mothra', 'Morino', 'Umino', 'Genjintch', 'TamaOtch', 'Yasashii',"m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"]
 rows=[]
 for active in range(2):
  for i,name in enumerate(items):
@@ -40,7 +40,7 @@ for active in range(2):
    d.polygon([(17,16),(17,34),(32,25)],fill=rose)
   else:box(20,21,9,9,4,'#69b9b9')
   box(403,9,65,32,13,ink if active else '#c1e7e6')
-  text(435,24,'EN' if i<4 or i>=10 else 'JP',18,cream if active else ink,'mm')
+  text(435,24,'PIX' if i>=49 else 'EN' if i<10 or 16<=i<24 else 'JP',18,cream if active else ink,'mm')
   rows.append(im)
 atlas=Image.new('RGB',(640,480+50*len(rows)));atlas.paste(bg)
 for i,r in enumerate(rows):atlas.paste(r,(0,480+i*50))

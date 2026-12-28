@@ -85,10 +85,11 @@ public final class Pastel {
   out.setPixels(px,0,w,0,0,w,h);return out;
  }
  public Bitmap thumbnail(int i,String[] bounds){
-  Bitmap b=asset(i<9?"on"+i+".img":"classic"+(i-10)+".img",i<13?4:1);
+  Bitmap b=asset(i>=26?"on"+Library.shell(i)+".img":i<9?"on"+i+".img":"classic"+(i-10)+".img",i<13?4:1);
   if(b==null)return null;
   float z=b.getWidth()/(i<9?132f:200f);
-  RectF r=i<9?(i==5?new RectF(16,6,116,126):i==3||i==4||i==7?new RectF(13,4,118,129):new RectF(10,0,122,132)):
+  int[] box=i>=26?ColorShell.FIT[Library.shell(i)]:null;
+  RectF r=i>=26?new RectF(box[8],box[9],box[10],box[11]):i<9?(i==5?new RectF(16,6,116,126):i==3||i==4||i==7?new RectF(13,4,118,129):new RectF(10,0,122,132)):
     new RectF(Float.parseFloat(bounds[0]),Float.parseFloat(bounds[1]),Float.parseFloat(bounds[2]),Float.parseFloat(bounds[3]));
   return cut(b,new RectF(r.left*z,r.top*z,r.right*z,r.bottom*z),false);
  }

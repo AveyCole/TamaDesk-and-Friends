@@ -2,6 +2,7 @@ extern int p1transfer(unsigned char*,int,int),p1save(void);
 int petSlot(void){
  static const int slots[]={-1,2,1,0,8,6,7,5,4,3,20,21,22,23,24,25,10};
  static const u32 expected[]={0x84939190,0x987698a0,0x2b878668,0xbadebc1f,0xd79c0d4b,0x337b03f5,0x7ab22951,0x945a9f5a,0x87a60319};
+ if(model>=33&&model<=41)return model-22;
  if(model<1||model>16)return -1;
  int id=slots[model];return id<9&&expected[id]!=romcrc?-1:id;
 }
@@ -11,7 +12,7 @@ static void petEndian(u8*p){
 #endif
 }
 static int petApply(u8*p,int len){
- if(model==16)return p1transfer(p,len,1);
+ if((model==16||model>=33))return p1transfer(p,len,1);
  int n=tg18_state_size(toy),min=n+165888;
  if(len<min)return 0;
  int size=min;
@@ -31,7 +32,7 @@ static int petApply(u8*p,int len){
  return 1;
 }
 int petExport(u8**out){
- if(model==16){int size=p1transfer(NULL,0,0);*out=malloc(size);return *out&&p1transfer(*out,size,0)?size:0;}
+ if((model==16||model>=33)){int size=p1transfer(NULL,0,0);*out=malloc(size);return *out&&p1transfer(*out,size,0)?size:0;}
  int n=tg18_state_size(toy),size=n+165888;
  for(int i=0;i<2048;i++)if(changed[i])size+=4096;
  u8*p=*out=malloc(size);if(!p||tg18_save_state(toy,p,n)<0)return 0;
@@ -45,7 +46,7 @@ int petImport(u8*p,int len){
  char path[180];snprintf(path,sizeof path,ROOT "%s.before-transfer",names[model]);
  FILE*f=fopen(path,"wb");if(!f){free(old);return 0;}
  int ok=fwrite(old,1,n,f)==n;if(fclose(f)||!ok){free(old);return 0;}
- ok=petApply(p,len)&&(model==16?p1save():savegame());
+ ok=petApply(p,len)&&((model==16||model>=33)?p1save():savegame());
  if(!ok)petApply(old,n);
  free(old);return ok;
 }

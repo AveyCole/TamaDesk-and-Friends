@@ -1,0 +1,5 @@
+LIBRARY S1
+EXPORTS
+ s1_open
+ s1_save
+ s1_frame

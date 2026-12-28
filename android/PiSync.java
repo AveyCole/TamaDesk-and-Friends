@@ -13,7 +13,7 @@ final class PiSync {
  final String root;
  final Pastel theme;
  int slot;
- String[] titles=new String[Library.COUNT];
+ String[] titles=new String[26];
  PiSync(Library app){
   a=app;theme=new Pastel(a);root=Friends.server(a);
   if(root.isEmpty()){Friends.settings(a);return;}

@@ -19,20 +19,38 @@ partial class Library:Form {
  static string[] Read(string name){using(var s=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name)))return s.ReadToEnd().Trim().Split('\n');}
  static string[] english=Read("allModels").Skip(10).Take(6).ToArray();
  static int[] translations={25,24,23,21,22,20};
- bool englishMeets;
+ bool englishMeets,more;
+ static readonly string[] extra={"P\u2019s EN","4U+ EN","4U EN","iD EN","iD L EN","Plus Color EN","Hexagon EN","P\u2019s JP","4U+ JP","4U JP","iD JP","iD L JP","Plus Color JP","Princess Spacy JP","iD L 15th JP","iD Lovely Melody JP","m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"};
+ static readonly int[] skins={9,10,11,12,13,14,15,9,10,11,12,13,14,13,13,12,16,17,18,19,20,21,22,23,24};
+
  int Version(int n){return englishMeets&&n>=3&&n<=8?translations[n-3]:n;}
  static string[] classics={"P1","P1 JP","P2 JP","Angel","Mothra","Morino","Umino","Genjintch","TamaOtch","Yasashii"};
  static string[] titles={"Wonder Garden","Magic","Fairy","Sweets","Sanrio","Pastel","Magical","Fantasy","Fairy"};
  static void Locate(){
  if(File.Exists(archive))return;
  using(var f=new OpenFileDialog{Filter="Tamagotchi ROM archive|*.zip"}){if(f.ShowDialog()!=DialogResult.OK)throw new OperationCanceledException();archive=f.FileName;File.WriteAllText(Path.Combine(home,"archive.txt"),archive);}}
- static string LoadCart(string row){
+ static string LoadCart(string row){return LoadRevision(row,null);}
+ static string LoadRevision(string row,string alternate){
+ string other=alternate==null?null:alternate.Trim().Split(',')[1];
  var a=row.Trim().Split(',');string folder=Path.Combine(home,"roms");Directory.CreateDirectory(folder);
  string dest=Path.Combine(folder,a[0]);if(File.Exists(dest))using(var f=File.OpenRead(dest))if(Hash(f)==a[1])return dest;
- Locate();using(var zip=ZipFile.OpenRead(archive)){
- var e=zip.GetEntry(a[0])??zip.Entries.FirstOrDefault(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase));if(e==null){archive="";Locate();using(var replacement=ZipFile.OpenRead(archive)){if(!replacement.Entries.Any(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase)))throw new Exception("Missing "+a[0]);}return LoadCart(row);}if(e.Length!=(a[0].StartsWith("ON")||a[0].StartsWith("Meets")?8388608:524288))throw new Exception("Missing "+a[0]);
- using(var m=new MemoryStream()){using(var f=e.Open())f.CopyTo(m);m.Position=0;if(Hash(m)!=a[1])throw new Exception("Unknown version of "+a[0]);File.WriteAllBytes(dest,m.ToArray());}}
- return dest;}
+ for(int attempt=0;attempt<2;attempt++){
+  Locate();
+  bool foundAlternative=false;
+  using(var zip=ZipFile.OpenRead(archive)){
+   foreach(var e in zip.Entries.OrderByDescending(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase))){
+    if(e.Length<12288||e.Length>8388608)continue;
+    string digest;using(var f=e.Open())digest=Hash(f);
+    if(digest==other)foundAlternative=true;
+    if(digest!=a[1])continue;
+    using(var src=e.Open())using(var target=File.Create(dest))src.CopyTo(target);
+    return dest;
+   }
+  }
+  if(foundAlternative)return null;
+  archive="";
+ }
+ throw new InvalidDataException("This ZIP does not contain the supported version of "+a[0]);}
  static string Hash(Stream s){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(s)).Replace("-","");}
  [STAThread]static void Main(string[] args){
  try{
@@ -44,11 +62,24 @@ partial class Library:Form {
  if(args[0]=="--model"){
  int n=int.Parse(args[1]);
  if(n>=20&&n<=25){
-  bool available;using(var gate=new Mutex(true,"PocketTamaColor",out available)){
-   if(!available)throw new Exception("Close the other color Tama before starting Meets.");
-   int skin=3+Array.IndexOf(translations,n);string rom=LoadCart(english[n-20]);
-   Application.EnableVisualStyles();Application.Run(new Portable(skin,rom,home,titles[skin]+" • English",n));}return;}
- if(n>=10){Locate();Environment.SetEnvironmentVariable("POCKET_ZIP",archive);Classic.Main(new[]{(n-10).ToString()});return;}
+  int skin=3+Array.IndexOf(translations,n);
+  bool automatic=!File.Exists(Path.Combine(home,"meets-language.txt"));
+  string rom=LoadRevision(english[n-20],automatic?colors[skin]:null);
+  if(rom==null)n=skin; // JP-only archive, continue through the original JP save path.
+  else{
+   bool available;using(var gate=new Mutex(true,"PocketTamaColor",out available)){
+    if(!available)throw new Exception("Close the other color Tama before starting Meets.");
+    Application.EnableVisualStyles();Application.Run(new Portable(skin,rom,home,titles[skin]+" • English",n));
+   }
+   return;
+  }
+ }
+ if(n>=26&&n<51){
+  bool ok;using(var gate=new Mutex(true,"TamaDeskS1"+n,out ok)){
+   if(!ok)throw new Exception("This Tama is already open.");
+   string image=LoadCart(Read("allModels")[n>=42?n:17+n-26]);
+   Application.EnableVisualStyles();Application.Run(new Portable(skins[n-26],image,home,extra[n-26],n));}return;}
+ if(n>=10&&n<20){Environment.SetEnvironmentVariable("POCKET_ZIP",LoadCart(Read("allModels")[n==10?16:n+22]));Classic.Main(new[]{(n-10).ToString()});return;}
  if(n==9){Environment.SetEnvironmentVariable("POCKET_V3_ROM",LoadCart("ConnectionV3EN.bin,7F4DA8DC89D3843B42B3BA73B9311989332706978AF5367B5EF041C365A1902F"));Pocket.Main(new string[0]);return;}
  bool own;using(var gate=new Mutex(true,"PocketTamaColor",out own)){if(!own)throw new Exception("An ON or Meets window is already open. Use File > Open ROM or close it before changing models.");
  string cart=LoadCart(colors[n]);
@@ -147,8 +178,12 @@ partial class Library {
     LabelAt(g,Text,66,mid,18,Ink,false);
     LabelAt(g,"39 shells     •     Virtual IR",w-151,mid,15,Ink,true);
    }else if(id>=10){
-    g.DrawImage(pic,5,mid-20,40,40);
-    LabelAt(g,Text,44,mid,14,Ink,false);
+    var imageState=g.Save();
+    if(id>=26){
+     using(var outline=new GraphicsPath()){outline.AddEllipse(9,mid-19,32,38);g.SetClip(outline,CombineMode.Intersect);}
+    }
+    g.DrawImage(pic,5,mid-20,40,40);g.Restore(imageState);
+    LabelAt(g,Text,44,mid,id>=26&&Text.Length>14?11:14,Ink,false);
    }else{
     Box(g,Color.White,9,mid-21,42,42,21);
     var clip=g.Save();
@@ -178,12 +213,19 @@ partial class Library {
   LabelAt(g,"Choose a Tama to play",142,84,16,Rose,false);
   Star(g,406,51,Hex("EE83AA"));Star(g,430,76,Hex("F7B634"));
 
+  if(more){
+   Heading(g,"Color","English",132,102);
+   Heading(g,"Color","Japanese",270,102);
+   Heading(g,"m!x & Pix","Experimental",446,143);
+   LabelAt(g,"Each edition has a separate local save.",242,624,15,Ink,true);
+   g.Restore(old);return;
+  }
   Heading(g,"Tamagotchi ON","English",132,187);
   Heading(g,"Meets","",231,106);
   Heading(g,"Connection","English",390,151);
   Heading(g,"Classic","Experimental",486,114);
   Box(g,Hex("EEE6FC"),36,610,664,33,16);
-  LabelAt(g,"Click the Meets language to switch. Right-click a pet for Pi sync.",368,625,15,Ink,true);
+  LabelAt(g,"Click the Meets language to switch.",258,625,15,Ink,true);
   g.Restore(old);
  }
  Point? drag;
@@ -225,5 +267,18 @@ partial class Library {
   for(int i=0;i<9;i++)Tile(i,titles[i],36+i%3*224,i<3?152:251+(i-3)/3*60,216,54,"Toy"+i,i<3?Hex("CCF4ED"):Hex("EFE8FF"));
   Tile(9,"Connection V3",36,409,664,54,"Photo1",Pink);
   for(int i=0;i<10;i++)Tile(10+i,classics[i],36+i%5*134,506+i/5*50,128,46,"skin"+i,Hex("DAF5F2"));
+  var front=Controls.Cast<Control>().Where(x=>x.Top>110*scale).ToList();
+  for(int j=0;j<25;j++){
+   int k=j<7?j:j<16?j-7:j-16;
+   Tile(26+j,extra[j],36+k%4*168,(j<7?152:j<16?287:465)+k/4*48,160,46,"Toy"+skins[j],j<7?Hex("CCF4ED"):Hex("EFE8FF"));
+  }
+  var back=Controls.Cast<Control>().Where(x=>x.Top>110*scale&&!front.Contains(x)).ToList();
+  foreach(var x in back)x.Visible=false;
+  var flip=new Pick(-4,"More color models  ›",null,Hex("CCF4ED"),scale);
+  flip.BackColor=Cream;
+  flip.Bounds=Rectangle.Round(new RectangleF(469*scale,607*scale,231*scale,39*scale));
+  flip.Click+=delegate{more=!more;foreach(var x in front)x.Visible=!more;foreach(var x in back)x.Visible=more;
+   flip.Text=flip.AccessibleName=more?"‹  Back to library":"More color models  ›";Invalidate();};
+  Controls.Add(flip);
  }
 }

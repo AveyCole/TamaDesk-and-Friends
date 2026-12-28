@@ -1,17 +1,18 @@
 from PIL import Image,ImageDraw,ImageFont
 from struct import pack
 from pathlib import Path
-titles=['Connection V3','ON Fairy','ON Magic','ON Wonder Garden','Meets Fairy JP','Meets Magic JP','Meets Fantasy JP','Meets Pastel JP','Meets Sanrio JP','Meets Sweets JP','Meets Fairy EN','Meets Magic EN','Meets Fantasy EN','Meets Pastel EN','Meets Sanrio EN','Meets Sweets EN','Original P1','P’s','4U+','4U','iD','iD L','Plus Color','Plus Color Hexagon']
+titles=['Connection V3', 'ON Fairy', 'ON Magic', 'ON Wonder Garden', 'Meets Fairy JP', 'Meets Magic JP', 'Meets Fantasy JP', 'Meets Pastel JP', 'Meets Sanrio JP', 'Meets Sweets JP', 'Meets Fairy EN', 'Meets Magic EN', 'Meets Fantasy EN', 'Meets Pastel EN', 'Meets Sanrio EN', 'Meets Sweets EN', 'Original P1 EN', 'P’s EN', '4U+ EN', '4U EN', 'iD EN', 'iD L EN', 'Plus Color EN', 'Hexagon EN', 'P’s JP', '4U+ JP', '4U JP', 'iD JP', 'iD L JP', 'Plus Color JP', 'Princess Spacy JP', 'iD L 15th JP', 'iD Lovely Melody JP', 'P1 JP', 'P2 JP', 'Angel JP', 'Mothra JP', 'Morino JP', 'Umino JP', 'Genjintch JP', 'TamaOtch JP', 'Yasashii JP',"m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"]
+titles[4:16]=titles[10:16]+titles[4:10]  # display order only, see library_order.h
 with open('romfs/picker.rgb','wb') as f:
- for page in range(3):
+ for page in range(7):
   for active in range(3):
    im=Image.new('RGB',(320,240),'#a6e9e1')
    d=ImageDraw.Draw(im)
    for i,title in enumerate(titles[page*8:page*8+8]):
     x=i//4*160;y=i%4*48
     d.rounded_rectangle((x+3,y+3,x+156,y+44),10,fill=['#fffcf0','#ffd25d','#c9dddd'][active])
-    d.text((x+80,y+23),title,font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',14),anchor='mm',fill='#34315f' if active!=2 else '#617c84')
-   for x,t in [(42,'L  <'),(160,'Page %d / 3'%(page+1)),(278,'>  R')]:
+    d.text((x+80,y+23),title,font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',12 if len(title)>16 else 14),anchor='mm',fill='#34315f' if active!=2 else '#617c84')
+   for x,t in [(42,'L  <'),(160,'Page %d / 7'%(page+1)),(278,'>  R')]:
     d.rounded_rectangle((x-38 if x!=160 else 88,197,x+38 if x!=160 else 232,235),10,fill='#ffe1ea')
     d.text((x,215),t,font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',16),anchor='mm',fill='#34315f')
    for x in range(320):

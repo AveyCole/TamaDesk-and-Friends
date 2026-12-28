@@ -112,7 +112,7 @@ static void network(const char *p){
  M(task,"resume");
 }
 static int valid(Obj data,int n){
- if(!data||n<0||n>=20||(intptr_t)M(data,"length")!=sizes[n])return 0;
+ if(!data||n<0||n>=MODEL_COUNT||(intptr_t)M(data,"length")!=sizes[n])return 0;
  unsigned char digest[32];char hex[65];
  typedef unsigned char*(*Hash)(const void*,unsigned,unsigned char*);
  Hash hash=(Hash)dlsym(RTLD_DEFAULT,"CC_SHA256");if(!hash)return 0;
@@ -144,7 +144,7 @@ static int validPi(int i,Obj data){
  if(!p||n<12)return 0;
  if(!i)return n==3088&&!memcmp(p,"3VS1",4)&&p[1789]<7&&p[2933]<4&&p[2958]<=64&&p[2959]<=64&&p[2956]<=8&&p[2953]<8;
  uint32_t h[3];memcpy(h,p,12);
- if(i>=10)return n==1198&&h[0]==0x50430000+i-10;
+ if(i>=10&&i<20)return n==1198&&h[0]==0x50430000+i-10;
  if(n<168876||h[0]!=0x54313853||h[1]!=1||h[2]!=2776)return 0;
  size_t total=168876;
  for(int k=166828;k<168876;k++){if(p[k]>1)return 0;total+=p[k]*4096;}
@@ -158,7 +158,7 @@ static void command(Obj self,Obj cmd,Obj controller,Obj message){
  switch(s[0]){
  case 'Y':if(!live&&*hostName&&strlen(s)<12582912)network(s);else js("piReply(0,'')");break;
  case 'G':case 'V':{
-  if(live||n<0||n>=20||!rom(n)){js("piError('Close the pet and import the matching ROM first.')");break;}
+  if(live||n<0||n>=26||!rom(n)){js("piError('Close the pet and import the matching ROM first.')");break;}
   char path[1200],bak[1240];snprintf(path,sizeof path,"%s/model%d.sav",root,n);snprintf(bak,sizeof bak,"%s.before-pi",path);
   Obj old=A(cls("NSData"),"dataWithContentsOfFile:",STR(path));
   if(*s=='G'){sendData(validPi(n,old)?old:NULL,"piLocal",n);break;}
@@ -166,32 +166,32 @@ static void command(Obj self,Obj cmd,Obj controller,Obj message){
   Obj data=B(M(cls("NSData"),"alloc"),"initWithBase64EncodedString:options:",STR(src+1),0);
   int ok=validPi(n,data)&&(!access(path,F_OK)?old&&B(old,"writeToFile:atomically:",STR(bak),1):1)&&B(data,"writeToFile:atomically:",STR(path),1);
   M(data,"release");js(ok?"piDone('Open the pet to resume.')":"piError('Could not validate or save this pet.')");break;}
- case 'L':{int bits=0;for(int i=0;i<20;i++)if(rom(i))bits|=1<<i;char line[64];snprintf(line,64,"library(%d)",bits);js(line);break;}
+ case 'L':{unsigned long long bits=0;for(int i=0;i<MODEL_COUNT;i++)if(rom(i))bits|=1ULL<<i;char line[64];snprintf(line,64,"library(%llu)",bits);js(line);break;}
  case 'O':{
   Obj panel=M(cls("NSOpenPanel"),"openPanel");
   A(panel,"setAllowsMultipleSelection:",1);A(panel,"setTitle:",STR("Import Tamagotchi ROMs"));
   A(panel,"setAllowedFileTypes:",A(cls("NSArray"),"arrayWithObject:",STR("bin")));
   if((intptr_t)M(panel,"runModal")==1){
-   Obj urls=M(panel,"URLs");int count=0,bits=0;
+   Obj urls=M(panel,"URLs");int count=0;unsigned long long bits=0;
    for(long j=0;j<(long)M(urls,"count");j++){
     Obj url=A(urls,"objectAtIndex:",j);
     Obj data=A(cls("NSData"),"dataWithContentsOfURL:",url);
-    for(int i=0;i<20;i++)if(valid(data,i)){
+    for(int i=0;i<MODEL_COUNT;i++)if(valid(data,i)){
      char path[1300];snprintf(path,sizeof path,"%s/%s",root,names[i]);
      if(B(data,"writeToFile:atomically:",STR(path),1))count++;break;
     }
    }
-   for(int i=0;i<20;i++)if(rom(i))bits|=1<<i;
-   char line[128];snprintf(line,sizeof line,"library(%d,'%d supported ROMs imported')",bits,count);js(line);
+   for(int i=0;i<MODEL_COUNT;i++)if(rom(i))bits|=1ULL<<i;
+   char line[128];snprintf(line,sizeof line,"library(%llu,'%d supported ROMs imported')",bits,count);js(line);
   }break;}
  case 'I':{
   Obj data=B(M(cls("NSData"),"alloc"),"initWithBase64EncodedString:options:",STR(s+1),0);
   int found=-1;
-  for(int i=0;i<20;i++)if(valid(data,i)){
+  for(int i=0;i<MODEL_COUNT;i++)if(valid(data,i)){
    char path[1300];snprintf(path,sizeof path,"%s/%s",root,names[i]);
    if(B(data,"writeToFile:atomically:",STR(path),1))found=i;break;
   }M(data,"release");char line[64];snprintf(line,64,"imported(%d)",found);js(line);break;}
- case 'B':if(n>=0&&n<20){
+ case 'B':if(n>=0&&n<MODEL_COUNT){
   Obj data=rom(n);live=data&&beginGame(n,M(data,"bytes"),sizes[n],root);
   js(live?"started()":"missing()");}break;
  case 'F':{

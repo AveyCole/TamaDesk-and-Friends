@@ -22,7 +22,7 @@ public final class LivePet extends Service implements Runnable {
  final int[] priorColor=new int[16384];
  static Bitmap liveFrame(int id){return playing(id)?current.frame:null;}
  void publish(long now){
-  if(Library.color(model))ColorGame.picture(color);
+  if(model>=26)ColorGame.runS1(0,0,color);else if(Library.color(model))ColorGame.picture(color);
   boolean full=frame==null||now>=fullAt;
   boolean changed=Library.color(model)?!java.util.Arrays.equals(color,priorColor):!java.util.Arrays.equals(pixels,priorLCD);
   if(!changed&&!full)return;
@@ -88,6 +88,10 @@ public final class LivePet extends Service implements Runnable {
   if(path.length()<1||path.length()>(Library.color(model)?8388608:model==9?524288:16384))throw new IOException();
   byte[] rom=new byte[(int)path.length()];
   try(DataInputStream in=new DataInputStream(new FileInputStream(path))){in.readFully(rom);}
+  if(model>=26){
+   if(ColorGame.openS1(model-26,rom,getFileStreamPath(cart+".s1").getPath())==0)throw new IOException();
+   return;
+  }
   String name;
   if(Library.color(model)){
    if(rom.length!=8388608||ColorGame.boot(rom)==0)throw new IOException();
@@ -104,8 +108,10 @@ public final class LivePet extends Service implements Runnable {
    if(!Library.color(model)&&old.length!=state.length)throw new IOException();
    if((Library.color(model)?ColorGame.thaw(old):model==9?Main.state(old,1):org.pocketclassic.Main.state(old,1))==0)throw new IOException();
   }
+  if(Library.color(model))ColorGame.resumeClock(this,model,file.getBaseFile());
  }
  void save()throws IOException{
+  if(model>=26){if(ColorGame.saveS1()==0)throw new IOException();return;}
   if(Library.color(model))state=ColorGame.freeze();else if(model==9)Main.state(state,0);else org.pocketclassic.Main.state(state,0);
   if(state==null||state.length==0)throw new IOException();
   FileOutputStream stream=file.startWrite();
@@ -118,7 +124,7 @@ public final class LivePet extends Service implements Runnable {
    for(int ms=(int)Math.min(80,now-last);ms>0;){
     int step=Library.color(model)?Math.min(ms,4):1,mask=0;
     for(int j=0;j<3;j++)if(taps[j]>0){mask|=1<<j;taps[j]-=step;}
-    if(Library.color(model))ColorGame.step(step,mask);else if(model==9)Main.tick(1,mask,pixels);else org.pocketclassic.Main.tick(1,mask,pixels);
+    if(model>=26)ColorGame.runS1(step,mask,null);else if(Library.color(model))ColorGame.step(step,mask);else if(model==9)Main.tick(1,mask,pixels);else org.pocketclassic.Main.tick(1,mask,pixels);
     ms-=step;
    }
    last=now;

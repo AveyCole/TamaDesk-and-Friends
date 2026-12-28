@@ -1,3 +1,4 @@
+#include "../library_order.h"
 int color_seq(void);
 int available(int);
 int start_color(int);
@@ -6,17 +7,17 @@ void end_color(void);
 const uint16_t *picture_color(void);
 int step_color(int,int);
 
-static u16 tiles[3][3][320*240];
+static u16 tiles[7][3][320*240];
 #include "p1icons.h"
 extern u8 p1display[520];
 static void draw_original(void){
  rect(top,80,0,240,240,LCD);
- for(int k=0;k<512;k++)if(p1display[k])rect(top,88+k%32*7,64+k/32*7,7,7,DARK);
- for(int i=0;i<8;i++)for(int y=0;y<32;y++)for(int x=0;x<40;x++)
+ for(int k=0;k<512;k++)if(p1display[current==41?(15-k/32)*32+(k%32<16?k%32+16:31-k%32):k])rect(top,88+k%32*7,64+k/32*7,7,7,DARK);
+ if(current<35)for(int i=0;i<8;i++)for(int y=0;y<32;y++)for(int x=0;x<40;x++)
  top[(90+(i%4)*60+x)*240+239-((i<4?18:190)+y)]=segment_ink(p1marks[i][y*40+x],p1display[512+i]);
 }
 static void color_draw(void){
- if(current==16){draw_original();memcpy(lower,buttons,sizeof buttons);return;}
+ if(current==16||(current>=33&&current<=41)){draw_original();memcpy(lower,buttons,sizeof buttons);return;}
  const u16 *pic=picture_color();
  if(!pic)return;
  memcpy(lower,buttons,sizeof buttons);
@@ -29,7 +30,7 @@ static void library_draw(int cur,int *found){
  int page=cur/8;
  memcpy(lower,tiles[page][0],sizeof tiles[0][0]);
  for(int i=0;i<8;i++){
-  int id=page*8+i,variant=!found[id]?2:id==cur;
+  int id=page*8+i,variant=id>=51||!found[id]?2:id==cur;
   if(!variant)continue;
   for(int x=i/4*160;x<i/4*160+160;x++){
    int at=x*240+192-i%4*48;
@@ -37,10 +38,13 @@ static void library_draw(int cur,int *found){
   }
  }
 }
+static int page_step(int cur,int d){
+ int page=(cur/8+d+7)%7;return page*8+cur%(page==6?3:8);
+}
 static int pick_model(void){
- int found[24],cur=current;
- for(int i=0;i<24;i++)found[i]=available(i);
- for(int i=0;i<24&&!found[cur];i++)cur=(cur+1)%24;
+ int found[51],cur=library_order(current);
+ for(int i=0;i<51;i++)found[i]=available(library_order(i));
+ for(int i=0;i<51&&!found[cur];i++)cur=(cur+1)%51;
  int error=0;
  int armed=0,dirty=1;
  while(aptMainLoop()){
@@ -49,16 +53,16 @@ static int pick_model(void){
   if(!armed){armed=!hidKeysHeld();continue;}
   if(down)error=0;
   if(down&KEY_START){if(start_menu(1,found,cur))return -1;armed=0;dirty=1;continue;}
-  if(down&(KEY_L|KEY_R)){cur=(cur+((down&KEY_L)?16:8))%24;dirty=1;}
+  if(down&(KEY_L|KEY_R)){cur=page_step(cur,(down&KEY_L)?-1:1);dirty=1;}
   if(down&(KEY_UP|KEY_DOWN|KEY_LEFT|KEY_RIGHT)){
-   cur=(cur/8)*8+(cur+((down&KEY_UP)?7:(down&KEY_DOWN)?1:4))%8;dirty=1;
+   cur=cur>=48?48+(cur-48+((down&(KEY_UP|KEY_LEFT))?2:1))%3:(cur/8)*8+(cur+((down&KEY_UP)?7:(down&KEY_DOWN)?1:4))%8;dirty=1;
   }
-  if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);if(t.py>=192){if(t.px<85||t.px>=235)cur=(cur+(t.px<85?16:8))%24;dirty=1;continue;}cur=cur/8*8+(t.px>=160)*4+t.py/48;down|=KEY_A;dirty=1;}
+  if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);if(t.py>=192){if(t.px<85||t.px>=235)cur=page_step(cur,t.px<85?-1:1);dirty=1;continue;}int pick=cur/8*8+(t.px>=160)*4+t.py/48;if(pick>=51)continue;cur=pick;down|=KEY_A;dirty=1;}
   if((down&KEY_A)&&found[cur]){
-   current=cur;
-   if(cur?start_color(cur):boot()){
+   current=library_order(cur);
+   if(current?start_color(current):boot()){
     while(aptMainLoop()){hidScanInput();if(!hidKeysHeld())break;gspWaitForVBlank();}
-    return cur;
+    return current;
    }
    error=dirty=1;
 

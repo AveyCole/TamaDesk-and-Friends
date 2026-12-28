@@ -12,10 +12,15 @@ if($LASTEXITCODE){throw "classic"}
 if($LASTEXITCODE){throw "Portable pets"}
 $pics=0..9|ForEach-Object {"/resource:classic\$_.img,skin$_"}
 $photos=1..32|ForEach-Object {"/resource:photos\$_.img,Photo$_"}
-python -c "from PIL import Image; import sys; [Image.open('3ds/shells/'+str(n)+'.img').convert('RGB').resize((500,500),Image.Resampling.LANCZOS).save(sys.argv[1]+'/Toy'+str(i)+'.png') for i,n in enumerate([4,2,0,12,10,8,3,6,1])]" $b
+python -c "from PIL import Image; import sys; [Image.open('3ds/shells/'+str(n)+'.img').convert('RGB').resize((500,500),Image.Resampling.LANCZOS).save(sys.argv[1]+'/Toy'+str(i)+'.png') for i,n in enumerate([4,2,0,12,10,8,3,6,1,16,18,20,22,24,26,28,30,31,32,33,34,35,36,37,38])]" $b
 if($LASTEXITCODE){throw 'Shell thumbnails'}
-$art=0..8|ForEach-Object {"/resource:$b\Toy$_.png,Toy$_"}
+$art=0..24|ForEach-Object {"/resource:$b\Toy$_.png,Toy$_"}
 Copy-Item 'G:\Codex\Builds\TamaDesk-and-Friends\TamaDeskRust\release\pocket_on.dll' $b -Force
-$cores="Classic.dll","PocketCore.dll","Portable.dll","pocket_on.dll" | ForEach-Object {"/resource:$b\$_,core.$_"}
+$gcc="G:\Codex\Cache\PocketV3\w64devkit\bin\gcc.exe"
+$s1=(Get-ChildItem 3ds/s1/*.c).FullName
+$more=@("extended/machine.c","extended/extra.c","extended/pix/pix_audio.c","extended/pix/pix_cpu.c","extended/pix/pix_hw.c","extended/pix/pix_ppu.c","extended/pix/pix_state.c","extended/pix/pix_machine.c","extended/pix/pix_pchost.c") | ForEach-Object {Join-Path $PSScriptRoot $_}
+& $gcc -O3 -s -shared -static-libgcc S1.def 3ds/s1port.c @s1 @more -lws2_32 -o "$b\S1.dll"
+if($LASTEXITCODE){throw "S1"}
+$cores="S1.dll","Classic.dll","PocketCore.dll","Portable.dll","pocket_on.dll" | ForEach-Object {"/resource:$b\$_,core.$_"}
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /define:PORTABLE @cores /main:Library /platform:x64 "/resource:$PSScriptRoot\mobile\res\raw\typingdots.wav,typingdots.wav" "/resource:$PSScriptRoot\mobile\res\raw\received.wav,received.wav" /target:winexe "/resource:$PSScriptRoot\v3symbols.h,LcdSymbols" /out:"$b\TamaDesk.exe" /win32icon:app.ico /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:"$env:windir\Microsoft.NET\Framework64\v4.0.30319\Microsoft.VisualBasic.dll" /resource:classic\models.csv,models /resource:classic\layout.csv,layout /resource:color.csv,color /resource:models.csv,allModels /resource:Shells1.png,Shells1.png /resource:Shells2.png,Shells2.png @pics @photos @art /resource:3ds\art\mametchi.png,Mametchi EmbeddedCores.cs Pocket.cs PiSync.cs PetWire.cs Portable.cs Buzzer.cs Skin.cs TamaMenu.cs Link.cs classic\Classic.cs Library.cs DeskInfo.cs /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.Extensions.dll "$PSScriptRoot\Handoff.cs" "$PSScriptRoot\Friends.cs"
 if($LASTEXITCODE){throw 'TamaDesk'}

@@ -10,11 +10,14 @@ import java.util.zip.*;
 import java.security.MessageDigest;
 public class Library extends Activity {
  public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);Features.permission(this,code,g);}
- static final int COUNT=26;
+ static final int COUNT=51;
+ static final String[] EXTRA={"P\u2019s EN","4U+ EN","4U EN","iD EN","iD L EN","Plus Color EN","Hexagon EN","P\u2019s JP","4U+ JP","4U JP","iD JP","iD L JP","Plus Color JP","Princess Spacy JP","iD L 15th JP","iD Lovely Melody JP","m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"};
+ static final int[] ART={9,10,11,12,13,14,15,9,10,11,12,13,14,13,13,12,16,17,18,19,20,21,22,23,24};
  // The portable save IDs are identical on Windows, Wii, 3DS and Android.
  static final int[] ENGLISH={25,24,23,21,22,20};
  static boolean color(int id){return id>=0&&(id<9||id>=20&&id<COUNT);}
  static int shell(int id){
+  if(id>=26)return ART[id-26];
   for(int i=0;i<ENGLISH.length;i++)if(ENGLISH[i]==id)return 3+i;
   return id;
  }
@@ -23,7 +26,7 @@ public class Library extends Activity {
  TextView en,jp;
  final View[] meets=new View[6];
  int version(int id){return english&&id>=3&&id<9?ENGLISH[id-3]:id;}
- String titleFor(int id){return color(id)||id==9?labels[shell(id)]+(id>=20?" • English":id>=3&&id<9?" • Japanese":""):names[id].replace(".bin","");}
+ String titleFor(int id){if(id>=26)return EXTRA[id-26];return color(id)||id==9?labels[shell(id)]+(id>=20?" • English":id>=3&&id<9?" • Japanese":""):names[id].replace(".bin","");}
  void language(boolean useEnglish,boolean remember){
   english=useEnglish;
   if(remember)getSharedPreferences("library",0).edit().putBoolean("english",english).apply();
@@ -43,7 +46,7 @@ public class Library extends Activity {
  void rows(String csv,int from,int count)throws Exception{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(csv)));for(int i=from;i<from+count;i++){String[] line=r.readLine().split(",");names[i]=line[0]+(from==10?".bin":"");hashes[i]=line[1];files[i]=from==10?"cart"+(i-10):"color"+i;}r.close();}
  int dp(int n){return (int)(n*getResources().getDisplayMetrics().density);}
  protected void onCreate(Bundle state){super.onCreate(state);
- try{rows("color.csv",0,9);rows("models.csv",10,10);rows("meets-en.csv",20,6);}catch(Exception e){throw new RuntimeException(e);}
+ try{rows("color.csv",0,9);rows("models.csv",10,10);rows("meets-en.csv",20,6);rows("s1.csv",26,25);}catch(Exception e){throw new RuntimeException(e);}
  names[9]="ConnectionV3EN.bin";hashes[9]=Main.ID;files[9]="cart";
  boolean configuring=this instanceof TamaWidget.Configure;
  if(!configuring)Features.launch(this);
@@ -52,7 +55,7 @@ public class Library extends Activity {
  boolean hasEN=false,hasJP=false;
  for(int i=3;i<9;i++){hasEN|=getFileStreamPath(files[ENGLISH[i-3]]).exists();hasJP|=getFileStreamPath(files[i]).exists();}
  english=getSharedPreferences("library",0).getBoolean("english",hasEN||!hasJP);
- if(target>=20&&target<COUNT)english=true;
+ if(target>=20&&target<26)english=true;
  if(target>=3&&target<9)english=false;
  Pastel ui=new Pastel(this); ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);ui.paper(scroll);scroll.setVerticalScrollBarEnabled(false);
  list=ui.box(true);list.setBackground(ui.shape(Pastel.cream,26));list.setPadding(dp(12),dp(12),dp(12),dp(18));
@@ -68,7 +71,9 @@ public class Library extends Activity {
  LinearLayout grid=null;
  String[] classic={"P1","P1 JP","P2 JP","Angel","Mothra","Morino","Umino","Genjintch","TamaOtch","Yasashii"};
  String[][] skins=new String[2][];try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("skins.csv")))){r.readLine();skins[1]=r.readLine().split(",");}catch(Exception ignored){}
- for(int i=0;i<20;i++){final int j=i;
+ for(int i=0;i<COUNT;i++){if(i>=20&&i<26)continue;final int j=i;
+  if(i==42)ui.add(list,ui.text("m!x & Pix   •   Experimental",17,Pastel.ink),-2,14);
+  if(i==26)ui.add(list,ui.text("Color   •   English & Japanese",17,Pastel.ink),-2,14);
   int first=i<3?0:i<9?3:i==9?9:10;
   if(i==first){
    LinearLayout group=ui.box(false);group.setPadding(dp(5),0,dp(5),0);
@@ -88,9 +93,9 @@ public class Library extends Activity {
   if((i-first)%columns==0){grid=ui.box(false);ui.add(list,grid,-2,2);}
   LinearLayout tile=ui.box(i<9);tile.setGravity(Gravity.CENTER);
   tile.setPadding(dp(4),dp(5),dp(4),dp(5));tile.setBackground(ui.shape(i<3?Pastel.mint:i<9?Pastel.lilac:i==9?Pastel.pink:(i/2)%2==0?0xffffebd2:0xffd8f4ee,16));
-  android.graphics.Bitmap img=i==9?ui.preview(1,skins[1]):ui.thumbnail(i,i<9?null:bounds[i-10]);
+  android.graphics.Bitmap img=i>=26?ui.thumbnail(i,null):i==9?ui.preview(1,skins[1]):ui.thumbnail(i,i<9?null:bounds[i-10]);
   int sz=dp(i<9?54:i==9?54:42);tile.addView(ui.photo(img,i==9?14:26),sz,sz);
-  String title=i<9?labels[i].substring(labels[i].indexOf(' ')+1):i==9?"Connection V3":classic[i-10];
+  String title=i>=26?titleFor(i):i<9?labels[i].substring(labels[i].indexOf(' ')+1):i==9?"Connection V3":classic[i-10];
   TextView name=ui.text(title,i<9?13:i==9?17:14,Pastel.ink);name.setGravity(Gravity.CENTER);name.setMaxLines(2);
   name.setAutoSizeTextTypeUniformWithConfiguration(10,i<9?13:i==9?17:14,1,2);
   if(i<9)tile.addView(name,-1,dp(34));else tile.addView(name,new LinearLayout.LayoutParams(0,dp(35),1));
@@ -101,7 +106,7 @@ public class Library extends Activity {
    if(busy)return;
    int id=version(j);
    File file=getFileStreamPath(files[id]);
-   if(!file.isFile()||(color(id)&&file.length()!=8388608L)){pick();return;}
+   if(!file.isFile()||(id<26&&color(id)&&file.length()!=8388608L)){pick();return;}
    if(configuring){((TamaWidget.Configure)this).assign(id,img,id<10||id>=20?titleFor(id):title);return;}
    Intent intent=new Intent(this,color(id)?ColorGame.class:id==9?Main.class:org.pocketclassic.Main.class);
    intent.putExtra("model",id);intent.putExtra("title",color(id)?titleFor(id):id==9?labels[id]:names[id]);startActivity(intent);
@@ -156,7 +161,7 @@ public class Library extends Activity {
   if(error!=null||found.isEmpty()){
    new Pastel(this).menu("Import help",error!=null?error:"No compatible firmware found. Choose a supported BIN or ZIP. English Meets requires the full patched 8 MB ROM. A patch file alone or a different revision won’t match.",new String[]{"Choose a file"},(d,i)->pick());return;
   }
-  boolean enFound=found.nextSetBit(20)>=20,jpFound=!found.get(3,9).isEmpty();
+  boolean enFound=!found.get(20,26).isEmpty(),jpFound=!found.get(3,9).isEmpty();
   if(enFound!=jpFound)language(enFound,true);
   else language(english,false);
   String msg=found.cardinality()==1?titleFor(found.nextSetBit(0))+" imported":found.cardinality()+" compatible ROMs imported";

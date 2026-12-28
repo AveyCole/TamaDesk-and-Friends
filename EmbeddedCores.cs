@@ -13,7 +13,7 @@ partial class Library {
   var assembly=Assembly.GetExecutingAssembly();
   string baseDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TamaDeskLocal","Cores",assembly.ManifestModule.ModuleVersionId.ToString("N"));
   Directory.CreateDirectory(baseDir);
-  foreach(string file in new[]{"Classic.dll","PocketCore.dll","Portable.dll","pocket_on.dll"}){
+  foreach(string file in new[]{"S1.dll","Classic.dll","PocketCore.dll","Portable.dll","pocket_on.dll"}){
    string target=Path.Combine(baseDir,file);
    using(var source=assembly.GetManifestResourceStream("core."+file)){
     if(source==null)throw new IOException("Missing packaged core "+file);

@@ -16,10 +16,10 @@ final class LiveArt {
   }
  }
  LiveArt(Context ctx,int id)throws Exception{
-  id=Library.shell(id);
-  model=id-10;
+  boolean color=Library.color(id);id=Library.shell(id);
+  model=color?-2:id-10;
   String name="on"+id+".img";
-  if(id<9){
+  if(color){
    int[] f=ColorShell.FIT[id];
    float h=f[11]-f[9],cx=(f[8]+f[10])/2f,cy=f[9]+h*.56f;
   for(int j=0;j<256;j++){

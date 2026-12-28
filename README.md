@@ -1,10 +1,14 @@
 # TamaDesk and Friends
 
-**[Download TamaDesk 1.1.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
+**[Download TamaDesk 1.2.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.2.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
 
-**Android 3.3.0** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/android-3.3.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/android-3.3.0/TamaDroid-Link.apk)
+**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.2.0)
+
+**Android 3.4.0** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.2.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.2.0/TamaDroid-Link.apk)
 
 Update the same edition you have installed. Tap **＋ Import**, choose the complete patched BIN or a ZIP containing it, and choose **English** above the Meets shells. Both editions recognize six [English firmware revisions](android/assets/meets-en.csv) by SHA-256, including renamed files in subfolders. Other revisions and patch files alone will not match. Changing languages selects a separate save and requires the corresponding firmware.
+
+On Android, open an ON or Meets pet and tap **☰ → Real time** to advance the pet’s clock when you return. This is optional for each pet. By default the pet pauses while you are away.
 
 Meets opens in English by default on Windows. Click the language next to Meets to switch to Japanese. The six English versions require matching firmware and have separate saves. Fantasy uses `MeetsFantasyEnglish.bin`.
 
@@ -36,19 +40,21 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 
 | Download | Getting started |
 | --- | --- |
-| TamaDesk.exe | Open the single EXE and select your own firmware ZIP. A partial ZIP is fine, even just ConnectionV3EN.bin. Put the named BIN files at the ZIP root. The launcher remembers one archive, so add new files to that ZIP later. |
+| TamaDesk.exe | Open the single EXE and select your own firmware ZIP. A partial ZIP is fine, even just ConnectionV3EN.bin. Renamed BIN files and subfolders work. The launcher remembers one archive, so add new files to that ZIP later. |
 | TamaDroid.apk | Install on Android and import a BIN or ZIP from the library. This community build uses its own signing key. A previous install with a different key cannot update in place. |
-| TamaDesk-Apple-Silicon.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import your BIN files. The build is ad hoc signed and has no Apple notarization. |
-| WiiTama.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
-| TamaDS.zip | Copy 3ds and cias to the SD root. Place named BIN files in 3ds/PocketV3. Launch the 3DSX with Homebrew Launcher or install the CIA on a homebrew-enabled system. |
+| TamaDesk-Mac-Link.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import your BIN files. The build is ad hoc signed and has no Apple notarization. |
+| WiiTama-Link.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
+| TamaDS-Link.zip | Copy 3ds and cias to the SD root. Place named BIN files in 3ds/PocketV3. Launch the 3DSX with Homebrew Launcher or install the CIA on a homebrew-enabled system. |
 
-For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. The console list includes additional variants beyond the desktop library. Classic support is experimental.
+For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. All five systems share one catalog. Classic support is experimental.
 
 Local play needs no server. For optional internet play use the [TamaLink setup guide and Link downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html). One Raspberry Pi can host Windows, Android, Wii, 3DS and Apple Silicon clients. Keep separate profiles or [link your own devices](https://aveycole.github.io/TamaDesk-and-Friends/host.html#sync). Use Save to Pi and Resume from Pi manually. The original v1.0.0 Android, Apple Silicon and console downloads remain local-only.
 
+Choose **More color models** on Windows for P’s, 4U, iD, Plus Color, m!x and Pix. m!x and Pix are experimental. See [TamaCube credits](extended/README.md) and [shell photo sources](shell-sources.txt).
+
 ## Source
 
-Windows starts at suite.ps1, Android at android/build.ps1 (pass -Local for the local-only edition), and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
+Windows starts at suite.ps1, Android at android/build.ps1 (pass -Local for the local-only edition), and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK, NDK 27.2.12479018 and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
 
 [Host your own TamaLink for friends over Wi-Fi](server/README.md)
 

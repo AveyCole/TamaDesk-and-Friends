@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),root=$('root'),post=s=>window.webkit.messageHandlers.tama.postMessage(s);
-const models=['Connection V3','Wonder Garden','Magic','Fairy','Sweets','Sanrio','Pastel','Magical','Fantasy','Fairy','P1','P1 JP','P2 JP','Angel','Mothra','Morino','Umino','Genjintch','TamaOtch','Yasashii'];
+const models=['Connection V3','Wonder Garden','Magic','Fairy','Sweets','Sanrio','Pastel','Magical','Fantasy','Fairy','P1','P1 JP','P2 JP','Angel','Mothra','Morino','Umino','Genjintch','TamaOtch','Yasashii','Fairy','Magical','Fantasy','Pastel','Sanrio','Sweets',"P\u2019s EN","4U+ EN","4U EN","iD EN","iD L EN","Plus Color EN","Hexagon EN","P\u2019s JP","4U+ JP","4U JP","iD JP","iD L JP","Plus Color JP","Princess Spacy JP","iD L 15th JP","iD Lovely Melody JP","m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"];
 let bits=0,model=-1,skin=Number(localStorage.skin??1),running=false,paused=false,muted=false,speed=1,keys=0,taps={},shell,canvas,ctx,fit,screenBox,buttons,waiting=false,then=0,osc,gain,audio;
 let missedUpdates=0;
 let bubbleColor=Number(localStorage.bubbleColor??3);
@@ -14,24 +14,29 @@ function header(title,hint){
  h.children[1].textContent=title;el(h.children[1],'small',hint);
  btn(h,'−',()=>post('M'));btn(h,'×',()=>post('Q'));return a
 }
-function photo(i){return i===0?'v'+skin+'.png':i<10?'c'+(i-1)+'.png':'p'+(i-10)+'.png'}
+const has=(mask,i)=>Math.floor(mask/2**i)%2===1;
+const colorModel=i=>i>0&&(i<10||i>=20);
+const art=i=>i<20?i:i<26?[9,7,8,6,5,4][i-20]:10+[0,1,2,3,4,5,6,0,1,2,3,4,5,4,4,3,7,8,9,10,11,12,13,14,15][i-26];
+const s1fit=[[100, 98, 85, 70, 162, 168, 127, 162, 15, 0, 185, 200], [82, 98, 85, 53, 162, 168, 103, 162, 14, 0, 185, 200], [83, 98, 85, 55, 162, 168, 105, 162, 14, 0, 185, 200], [79, 103, 88, 52, 164, 170, 98, 165, 21, 0, 179, 200], [99, 103, 82, 70, 170, 176, 130, 170, 15, 0, 185, 200], [87, 90, 92, 58, 159, 167, 115, 159, 15, 0, 185, 200], [89, 89, 94, 56, 159, 167, 114, 159, 15, 0, 185, 200],[100, 96, 72, 72, 165, 172, 126, 165, 20, 6, 180, 195],[101, 94, 75, 73, 164, 171, 128, 165, 18, 4, 182, 198],[101, 94, 74, 73, 164, 170, 128, 164, 18, 4, 182, 196],[100, 90, 73, 72, 160, 167, 127, 160, 20, 6, 179, 195],[100, 94, 74, 73, 164, 171, 127, 164, 20, 5, 180, 195],[100, 90, 73, 72, 159, 165, 126, 159, 19, 5, 180, 195],[100, 94, 74, 73, 164, 170, 126, 164, 22, 8, 178, 193],[100, 107, 72, 68, 157, 162, 132, 157, 20, 7, 180, 193],[98, 111, 75, 64, 163, 169, 132, 163, 12, 1, 185, 199]];
+const colorFit=i=>i>=26?s1fit[art(i)-10]:colors[art(i)-1];
+function photo(i){if(i>=26)return 'c'+(art(i)-1)+'.png';i=art(i);return i===0?'v'+skin+'.png':i<10?'c'+(i-1)+'.png':'p'+(i-10)+'.png'}
 function library(mask,info){
  bits=mask;model=-1;let a=header('TamaDesk','Choose a Tama to play'),h=a.firstChild;
  for(let [txt,fn] of [['♥ Friends',friends],['＋ Import',()=>post('O')]])h.insertBefore(btn(h,txt,fn),h.children[h.children.length-3]);
  let body=el(a,'div','','scroll fill');
- for(let [title,lang,start,end,cn] of [['Tamagotchi ON','English',1,4,''],['Meets','Japanese',4,10,'lav'],['Connection','English',0,1,''],['Classic','Experimental',10,20,'mini']]){
+ for(let [title,lang,start,end,cn] of [['Tamagotchi ON','English',1,4,''],['Meets','English',20,26,'lav'],['Meets','Japanese',4,10,'lav'],['Connection','English',0,1,''],['Classic','Experimental',10,20,'mini'],['Color','English',26,33,''],['Color','Japanese',33,42,'lav'],['m!x','Japanese',42,49,''],['Pix','Experimental',49,51,'lav']]){
   el(el(body,'h3',title),'span',lang);
   let grid=el(body,'div','','grid '+cn);
   for(let i=start;i<end;i++){
    let b=btn(grid,models[i],()=>startGame(i)),img=el(b,'img');if(i){
     img.onload=()=>{
      let c=document.createElement('canvas');c.width=80;c.height=96;
-     let r=i<10?colors[i-1].slice(8):classic[i-10].slice(0,4),w=r[2]-r[0],h=r[3]-r[1],scale=Math.min(80/w,96/h);
+     let r=colorModel(i)?colorFit(i).slice(8):classic[i-10].slice(0,4),w=r[2]-r[0],h=r[3]-r[1],scale=Math.min(80/w,96/h);
      let g=c.getContext('2d');g.translate(40,48);g.scale(scale,scale);g.translate(-(r[0]+r[2])/2,-(r[1]+r[3])/2);paintShell(g,img,r);img.replaceWith(c)
     }
    }img.src=photo(i);b.prepend(img);
    if(!i){b.style.gridColumn='1 / -1';b.className='pink';let t=el(b,'span','39 shells');t.style.marginLeft='auto'}
-   if(!(mask&(1<<i)))b.title='Import your ROM to play';
+   if(!has(mask,i))b.title='Import your ROM to play';
   }
  }
  el(a,'footer',info?info:mask?'Each Tama has its own save.':'Import your .bin files to get started.').id='hint'
@@ -45,9 +50,9 @@ async function nextFile(){
  let f=pendingFiles.shift();if(f.size>8388608)return imported(-1);
  let reader=new FileReader();reader.onload=()=>post('I'+reader.result.split(',')[1]);reader.onerror=()=>imported(-1);reader.readAsDataURL(f)
 }
-function imported(i){if(i<0)bad++;else{bits|=1<<i;good++}nextFile()}
+function imported(i){if(i<0)bad++;else{if(!has(bits,i))bits+=2**i;good++}nextFile()}
 function missing(){post("X");paired=false;library(bits);$('hint').textContent='Import the matching ROM first.'}
-function startGame(i){if(!(bits&(1<<i))){post('O');return}
+function startGame(i){if(!has(bits,i)){post('O');return}
  if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();osc.type='square';gain=audio.createGain();gain.gain.value=0;osc.connect(gain);gain.connect(audio.destination);osc.start()}
  audio.resume();model=i;post('B'+i)
 }
@@ -68,7 +73,7 @@ function started(){
 function loadArt(){
  shell=new Image();shell.onload=()=>{if(running){drawCase();then=performance.now();if(paused&&lastFrame)frame(0,lastFrame)}};shell.src=photo(model);
  if(model===0){fit=[0,0,1];screenBox=v3[skin].slice(0,4);buttons=v3[skin].slice(4);return}
- let c=model<10,f=c?colors[model-1]:classic[model-10],r=c?f.slice(8):f.slice(0,4);
+ let c=colorModel(model),f=c?colorFit(model):classic[model-10],r=c?f.slice(8):f.slice(0,4);
  let s=Math.min(430/(r[2]-r[0]),520/(r[3]-r[1])),x=220-s*(r[0]+r[2])/2,y=270-s*(r[1]+r[3])/2;
  fit=[x,y,s,r];let w=f[2]+2;
  let a=c?[f[0]-w/2,f[1]-w/2,w,w]:f.slice(4,8);
@@ -113,7 +118,7 @@ let lastFrame;function frame(hz,data){lastFrame=data;
  waiting=false;if(!running)return;
  if(!paused&&!muted&&hz>0&&hz<7900){osc.frequency.value=hz;gain.gain.value=.045}else gain.gain.value=0;
  let raw=atob(data),g=ctx,[x,y,w,h]=screenBox;
- if(model>0&&model<10){
+ if(colorModel(model)){
   for(let i=0;i<16384;i++){let p=raw.charCodeAt(i*2)+256*raw.charCodeAt(i*2+1);pic.data.set([(p>>8)&248,(p>>3)&252,(p<<3)&248,255],i*4)}
   lc.putImageData(pic,0,0);g.imageSmoothingEnabled=false;g.drawImage(lcd,x,y,w,h);return
  }
@@ -314,8 +319,8 @@ function piPanel(){
   el(body,'h3','Choose a pet');
   const grid=el(body,'div','','grid');
   models.forEach((title,i)=>{
-   if((bits&(1<<i))===0)return;
-   btn(grid,(i>0&&i<4?'ON ':i>=4&&i<10?'Meets ':'')+title,()=>{
+   if(i>=26||!has(bits,i))return;
+   btn(grid,(i>0&&i<4?'ON ':i>=20?'Meets EN ':i>=4&&i<10?'Meets JP ':'')+title,()=>{
     if(piPending)return;
     body.replaceChildren();el(body,'h3',title);
     for(const [name,op] of [['Save to Pi','push'],['Resume from Pi','pull'],['Previous Pi save','previous']])

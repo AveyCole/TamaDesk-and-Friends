@@ -24,20 +24,26 @@ static int p1read(const char*path){
  FILE*f=fopen(path,"rb");if(!f)return 0;
  int ok=fread(snap,1,bytes,f)==bytes&&classic_state(snap,bytes,1);fclose(f);return ok;
 }
-int p1start(void){
- static unsigned char rom[12288];
- FILE*f=fopen(TROOT "P1.bin","rb");if(!f)return 0;
- int ok=fread(rom,1,sizeof rom,f)==sizeof rom;fclose(f);if(!ok)return 0;
- bytes=classic_boot(rom,sizeof rom,0);if(bytes<=0||bytes>sizeof snap)return 0;
+static char primary[160],backup[160],pending[160];
+int p1start(int id,const char *name){
+ static unsigned char rom[16384];
+ char cart[160];snprintf(cart,sizeof cart,TROOT "%s.bin",name);
+ snprintf(primary,sizeof primary,TROOT "%s.sav",name);
+ snprintf(backup,sizeof backup,TROOT "%s.bak",name);
+ snprintf(pending,sizeof pending,TROOT "%s.new",name);
+ FILE*f=fopen(cart,"rb");if(!f)return 0;
+ int len=id<3?12288:16384;
+ int ok=fread(rom,1,len,f)==len;fclose(f);if(!ok)return 0;
+ bytes=classic_boot(rom,len,id);if(bytes<=0||bytes>sizeof snap)return 0;
  struct stat st;
- if((!stat(TROOT "P1.sav",&st)||!stat(TROOT "P1.bak",&st))&&!p1read(TROOT "P1.sav")&&!p1read(TROOT "P1.bak"))return 0;
+ if((!stat(primary,&st)||!stat(backup,&st))&&!p1read(primary)&&!p1read(backup))return 0;
  classic_tick(0,0,p1display);return 1;
 }
 int p1save(void){
  if(!classic_state(snap,bytes,0))return 0;
- FILE*f=fopen(TROOT "P1.new","wb");if(!f)return 0;
+ FILE*f=fopen(pending,"wb");if(!f)return 0;
  int ok=fwrite(snap,1,bytes,f)==bytes;if(fclose(f)||!ok)return 0;
  struct stat st;
- if(!stat(TROOT "P1.sav",&st)){remove(TROOT "P1.bak");if(rename(TROOT "P1.sav",TROOT "P1.bak"))return 0;}
- if(rename(TROOT "P1.new",TROOT "P1.sav")){rename(TROOT "P1.bak",TROOT "P1.sav");return 0;}return 1;
+ if(!stat(primary,&st)){remove(backup);if(rename(primary,backup))return 0;}
+ if(rename(pending,primary)){rename(backup,primary);return 0;}return 1;
 }

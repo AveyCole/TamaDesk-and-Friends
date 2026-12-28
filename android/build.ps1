@@ -28,7 +28,9 @@ jar cf compiled.jar -C classes .
 if($LASTEXITCODE){throw "d8"}
 & "$bt\aapt.exe" package -f -M $manifest -S "$src\res" -A "$src\assets" -I $jar -F raw.apk
 if($LASTEXITCODE){throw "aapt"}
-jar uf raw.apk classes.dex -C "$src" lib
+Copy-Item "$src/lib" "$stage/lib" -Recurse
+& "$src/s1.ps1" "$stage/lib"
+jar uf raw.apk classes.dex lib
 if($LASTEXITCODE){throw "jar"}
 & "$bt\zipalign.exe" -f 4 raw.apk aligned.apk
 if($LASTEXITCODE){throw "align"}

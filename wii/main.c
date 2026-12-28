@@ -35,14 +35,14 @@ static u32 lut[65536];static u16 square[128*128];
 #include "sides.inc"
 static void display(u32 *dst){
  const u16 *pic;
- if(model>=17)pic=s1_pic();
- else if(model==16){
+ if(((model>=17&&model<=32)||model>=42))pic=s1_pic();
+ else if(model==16||model>=33){
   for(int i=0;i<16384;i++)square[i]=0xce93;
-  for(int i=0;i<512;i++)if(p1display[i]){
+  for(int i=0;i<512;i++)if(p1display[model==41?(15-i/32)*32+(i%32<16?i%32+16:31-i%32):i]){
    int off=(32+(i/32)*4)*128+(i%32)*4;
    for(int y=0;y<4;y++)for(int x=0;x<4;x++)square[off+y*128+x]=0x1926;
   }
-  for(int i=0;i<8;i++)for(int y=0;y<16;y++)for(int x=0;x<20;x++){
+  if(model<35)for(int i=0;i<8;i++)for(int y=0;y<16;y++)for(int x=0;x<20;x++){
    const u8 *a=p1marks[i]+80*y+2*x;
    square[((i<4?8:104)+y)*128+6+(i%4)*32+x]=segment_ink((a[0]+a[1]+a[40]+a[41]+2)/4,p1display[512+i]);
   }
@@ -83,6 +83,7 @@ static void sound(int hz){
  else ASND_SetInfiniteVoice(0,VOICE_MONO_16BIT,8*hz,0,tone,640,70,70);
  lastHz=hz;
 }
+#include "../library_order.h"
 #include "menu.inc"
 #include "fit.inc"
 #include "pointer.inc"
@@ -92,8 +93,8 @@ static void sound(int hz){
 #include "settings_input.inc"
 static int menu(GXRModeObj *mode){
  u8 found[COUNT_TAMA]={0};int first=-1;
- for(int i=0;i<COUNT_TAMA;i++)if(has_tama(i)){found[i]=1;if(first<0)first=i;}
- int cur=model>=0&&model<COUNT_TAMA&&found[model]?model:first,dirty=1;
+ for(int i=0;i<COUNT_TAMA;i++)if(has_tama(library_order(i))){found[i]=1;if(first<0)first=i;}
+ int cur=model>=0&&model<COUNT_TAMA&&found[library_order(model)]?library_order(model):first,dirty=1;
  while(!quit){
  if(dirty){
   if(first<0){printf("\x1b[2J\x1b[4;5HWiiTama\n\n    Add your BIN files to sd:/apps/PocketTama/\n    HOME to exit\n");fflush(stdout);}
@@ -105,7 +106,7 @@ static int menu(GXRModeObj *mode){
  if((k&WPAD_BUTTON_A)&&aim.ok&&first>=0){
   int x=aim.x,y=aim.y;
   if(x>=78&&x<562&&y>=133&&y<383){
-   int id=pick_row(found,cur,y);if(id>=0)return id;
+   int id=pick_row(found,cur,y);if(id>=0)return library_order(id);
    k&=~WPAD_BUTTON_A;
   }else if(y>=384&&y<442&&x>=68&&x<570){
    k&=~WPAD_BUTTON_A;
@@ -118,7 +119,7 @@ static int menu(GXRModeObj *mode){
   mode->viWidth=640;mode->viXOrigin=40;VIDEO_Configure(mode);dirty=1;continue;
  }
  if(first>=0){
- if((k&WPAD_BUTTON_A)||(g&PAD_BUTTON_A))return cur;
+ if((k&WPAD_BUTTON_A)||(g&PAD_BUTTON_A))return library_order(cur);
  int d=(k&WPAD_BUTTON_DOWN)||(g&PAD_BUTTON_DOWN)?1:(k&WPAD_BUTTON_UP)||(g&PAD_BUTTON_UP)?-1:0;
  if(d){do{cur=(cur+COUNT_TAMA+d)%COUNT_TAMA;}while(!found[cur]);dirty=1;}}
  VIDEO_WaitVSync();}
@@ -178,7 +179,7 @@ int main(void){
  int status=paused?1:(model>0&&model<16&&!tg18_power(toy)?2:0);
  if(status){statusUI(fb[flip],status);clear=2;}
  VIDEO_SetNextFramebuffer(fb[flip]);VIDEO_Flush();VIDEO_WaitVSync();
- if(!status&&now-saved>(model>=17?180000:30000)){save_tama();saved=now;}
+ if(!status&&now-saved>(((model>=17&&model<=32)||model>=42)?180000:30000)){save_tama();saved=now;}
  }
  sound(0);
  if(!switching)save_tama();

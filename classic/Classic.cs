@@ -18,7 +18,8 @@ class Classic:Form {
  static string NameAt(int i){return models[i].Split(',')[0];}
  static void Boot(){
  byte[] cart;
- using(var z=ZipFile.OpenRead(file))using(var f=z.GetEntry(NameAt(id)+".bin").Open())using(var m=new MemoryStream()){f.CopyTo(m);cart=m.ToArray();}
+ if(file.EndsWith(".bin",StringComparison.OrdinalIgnoreCase))cart=File.ReadAllBytes(file);
+ else using(var z=ZipFile.OpenRead(file))using(var f=z.GetEntry(NameAt(id)+".bin").Open())using(var m=new MemoryStream()){f.CopyTo(m);cart=m.ToArray();}
  var hash=BitConverter.ToString(SHA256.Create().ComputeHash(cart)).Replace("-","");
  if(hash!=models[id].Trim().Split(',')[1])throw new Exception("Unexpected ROM for "+NameAt(id));
  save=new byte[classic_boot(cart,cart.Length,id)];if(save.Length==0)throw new Exception("Unsupported file");}

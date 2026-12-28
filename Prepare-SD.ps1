@@ -5,14 +5,17 @@ $dir=if(Test-Path -LiteralPath "$PSScriptRoot\apps\PocketTama\boot.dol"){"$PSScr
 if(!(Test-Path -LiteralPath $dir)){throw "Extract the whole kit first."}
 $zip=[IO.Compression.ZipFile]::OpenRead($Archive)
 try{
+ $index=@{}
+ foreach($entry in $zip.Entries){
+  if($entry.Length -notin @(12288,16384,524288,4194304,8386560,8388608)){continue}
+  $st=$entry.Open()
+  try{$index[(Get-FileHash -InputStream $st -Algorithm SHA256).Hash]=$entry}finally{$st.Dispose()}
+ }
  foreach($row in (Get-Content "$PSScriptRoot\models.csv")){
  $n,$digest=$row.Split(',')
- if($n -notmatch '^[A-Za-z0-9]+\.bin$'){throw 'Invalid ROM name'}
- $entry=$zip.GetEntry($n)
- if(!$entry){Write-Warning "Missing $n";continue}
- $st=$entry.Open()
- try{$valid=(Get-FileHash -InputStream $st -Algorithm SHA256).Hash -eq $digest}finally{$st.Dispose()}
- if(!$valid){Write-Warning "Different ROM version for $n";continue}
+ if($n -notmatch '^[A-Za-z0-9+!_-]+\.bin$'){throw 'Invalid ROM name'}
+ $entry=$index[$digest]
+ if(!$entry){continue}
  $dest=Join-Path $dir $n
  if(!(Test-Path -LiteralPath $dest)){[IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$dest,$false)}
  if((Get-FileHash -LiteralPath $dest).Hash -ne $digest){throw "Unexpected existing file $n. Left unchanged."}
