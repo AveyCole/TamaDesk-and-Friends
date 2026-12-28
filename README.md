@@ -1,6 +1,6 @@
 # TamaDesk and Friends
 
-[Download the latest builds](https://github.com/AveyCole/TamaDesk-and-Friends/releases/latest)
+**[Choose your system and download](https://aveycole.github.io/TamaDesk-and-Friends/)** · [Shell gallery](https://aveycole.github.io/TamaDesk-and-Friends/#shells) · [All releases](https://github.com/AveyCole/TamaDesk-and-Friends/releases)
 
 [Read the eight-page manual](TamaDesk-Guide.pdf) · [Download PDF](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.pdf) · [Offline HTML](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Guide.html)
 
