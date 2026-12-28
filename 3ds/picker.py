@@ -34,7 +34,7 @@ def emit():
    r,g,b=im.getpixel((x,y))
    f.write(pack('<H',(r>>3)<<11|(g>>2)<<5|(b>>3)))
 with open('romfs/ui.rgb','wb') as f:
- for message in ['Tap a model to play','Add ROMs to /3ds/PocketV3/','Could not open this ROM']:
+ for message in ['Tap a model to play','BIN or ZIP in /TamaROMs/','Could not open this ROM']:
   sheet(400,240,mint)
   for y in range(0,240,16):
    for x in range(y%32,400,32):box(x,y,3,3,1,'#edfff6')
@@ -48,7 +48,7 @@ with open('romfs/ui.rgb','wb') as f:
   label(200,121,message,19)
   label(200,150,'L / R   Pages     •     START   Menu',14,'#546182')
   box(36,173,328,36,16,'#e6defb')
-  label(118,190,'Y  B  A   Play',14);label(280,190,'Start   Menu',14)
+  label(118,190,'X   Import ROMs',14);label(270,190,'Y  B  A   Play',14)
   emit()
  sheet(320,240,mint)
  label(160,34,'TamaDS',25)

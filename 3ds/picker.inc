@@ -52,6 +52,12 @@ static int pick_model(void){
   gspWaitForVBlank();hidScanInput();u32 down=hidKeysDown();
   if(!armed){armed=!hidKeysHeld();continue;}
   if(down)error=0;
+  if(down&KEY_X){
+   import_screen(1);
+   for(int i=0;i<51;i++)found[i]=available(library_order(i));
+   for(int i=0;i<51&&!found[cur];i++)cur=(cur+1)%51;
+   armed=0;dirty=1;continue;
+  }
   if(down&KEY_START){if(start_menu(1,found,cur))return -1;armed=0;dirty=1;continue;}
   if(down&(KEY_L|KEY_R)){cur=page_step(cur,(down&KEY_L)?-1:1);dirty=1;}
   if(down&(KEY_UP|KEY_DOWN|KEY_LEFT|KEY_RIGHT)){

@@ -2,7 +2,7 @@
 
 **[Download TamaDesk 1.3.1 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
 
-**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.3.1)
+**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.3.2)
 
 **Android 3.5.2** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDroid-Link.apk)
 
@@ -44,9 +44,16 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 | TamaDroid.apk | Install on Android and import a BIN or ZIP from the library. This community build uses its own signing key. A previous install with a different key cannot update in place. |
 | TamaDesk-Mac-Link.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import your BIN files. The build is ad hoc signed and has no Apple notarization. |
 | WiiTama-Link.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
-| TamaDS-Link.zip | Copy 3ds and cias to the SD root. Place named BIN files in 3ds/PocketV3. Launch the 3DSX with Homebrew Launcher or install the CIA on a homebrew-enabled system. |
+| TamaDS-Link.zip | Copy the 3ds, cias and TamaROMs folders to the SD root. Put your own BINs or ZIP in TamaROMs and launch the updated CIA or 3DSX. |
 
-The Windows helper is optional. For a 3DS, you can instead copy the extracted `3ds` and `cias` folders to your SD card, then place even a single matching BIN file in `/3ds/PocketV3/` using its filename from `models.csv`.
+### 3DS automatic import
+
+1. Extract [TamaDS-Link.zip](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.2/TamaDS-Link.zip). Copy the folders to your SD card as described above and keep your existing saves.
+2. Place your own firmware ZIP or loose ROM files directly inside `/TamaROMs/`. Leave their names alone. A ZIP may contain subfolders. One supported game is enough.
+3. Install the **new** `cias/TamaDS.cia` on your homebrew-enabled 3DS, or launch the new `3ds/PocketV3/PocketV3.3dsx` in Homebrew Launcher. Copying a CIA onto the SD card alone leaves your old HOME Menu version installed.
+4. Open TamaDS. It checks for new files, copies recognized games into `/3ds/PocketV3/` and keeps the originals. Press A to go to the library and L/R to change pages. Press **X** in the library for a full rescan.
+
+TamaDS also checks loose BIN, ROM and ZIP files in `/3ds/PocketV3/`. If a name conflicts, move the conflicting BIN into `/TamaROMs/` and press X again. Keep your saves in place. Skipped files can include unrelated ZIP contents, unsupported revisions or standalone patches. Use a complete supported ROM, including any translation already applied. Use regular unencrypted ZIPs with stored or deflated files. Allow room for the originals and installed copies. For large collections, split them into smaller batches and move already imported ZIPs off the card. The scan limit is 512 MiB of candidate firmware per pass, including existing copies. The Windows helper is optional.
 
 For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. All five systems share one catalog. Classic support is experimental.
 
@@ -58,7 +65,7 @@ Choose **More color models** on Windows for P’s, 4U, iD, Plus Color, m!x and P
 
 ## Source
 
-Windows starts at suite.ps1, Android at android/build.ps1 (pass -Local for the local-only edition), and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK, NDK 27.2.12479018 and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
+Windows starts at suite.ps1, Android at android/build.ps1 (pass -Local for the local-only edition), and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK, NDK 27.2.12479018 and separate APK signing. Console ports use devkitPro. The 3DS importer links the 3DS portlibs minizip and zlib libraries and uses the existing Mbed TLS SHA-256 implementation. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
 
 [Host your own TamaLink for friends over Wi-Fi](server/README.md)
 

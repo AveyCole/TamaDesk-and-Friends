@@ -121,6 +121,7 @@ static u16*lower;
 static int held;
 #include "ui.inc"
 static int start_menu(int,int*,int);
+static void import_screen(int force);
 #include "picker.inc"
 static struct LcdFrame {int mode;u8 bits[V3_DPRAM];} prev_lcd,complete;
 static unsigned stable_ms;
@@ -157,12 +158,14 @@ static int paired;
 static void nstop(void);
 #include "lid.inc"
 #include "start.inc"
+#include "import_ui.inc"
 int main(void){
  gfxInitDefault();romfsInit();osSetSpeedupEnable(true);
  gfxSetScreenFormat(GFX_TOP,GSP_RGB565_OES);gfxSetScreenFormat(GFX_BOTTOM,GSP_RGB565_OES);
  gfxSetDoubleBuffering(GFX_TOP,true);gfxSetDoubleBuffering(GFX_BOTTOM,true);
  if(!load_ui()||!load_start()){romfsExit();gfxExit();return 1;}
- mkdir("sdmc:/3ds",0777);mkdir(BASE,0777);
+ mkdir("sdmc:/3ds",0777);mkdir(BASE,0777);mkdir("sdmc:/TamaROMs",0777);
+ import_screen(0);
  
  FILE*asset=fopen("romfs:/picker.rgb","rb");
  if(!asset){romfsExit();gfxExit();return 1;}fread(tiles,1,sizeof tiles,asset);fclose(asset);

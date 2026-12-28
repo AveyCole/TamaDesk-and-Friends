@@ -21,7 +21,8 @@ English is first for models with both editions. An explicit language preference 
 * **Windows** — Choose a firmware ZIP, including a ZIP with only one file. Click the language next to Meets. **More color models** opens a second page. Use A, B and C or the buttons on the shell.
 * **Android** — Choose **＋ Import** and select a BIN or ZIP. Tap English or Japanese above the Meets shells. Scroll down for the other color models. Tap the shell buttons to play.
 * **Mac** — Extract BIN files first. Select **＋ Import** and choose the files. Scroll to the section for your language. Use A, B and C or the shell buttons.
-* **Wii and 3DS** — Use the canonical filenames in the table of hashes on the SD card. The Windows Prepare-SD.ps1 helper can identify and rename files from a ZIP. On Wii scroll through installed firmware with the D-pad. On 3DS press L and R to move between pages, then tap a title. Use 1 / A / 2 on Wii and Y / B / A on 3DS.
+* **3DS** — Install the v1.3.2 CIA or run its 3DSX. Put a ZIP or loose firmware files in `/TamaROMs/` on the card. TamaDS checks the contents on launch and creates correctly named copies in `/3ds/PocketV3/`. Press X in the library to scan again, L/R to move between pages, and tap a title. Y / B / A operate the three buttons.
+* **Wii** — Use the filenames in the table of hashes. The Windows Prepare-SD.ps1 helper can name files from a ZIP. Scroll with the D-pad and play with 1 / A / 2.
 
 ## Background play and care alerts
 
