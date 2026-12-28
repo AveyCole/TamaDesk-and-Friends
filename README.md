@@ -2,6 +2,10 @@
 
 **[Download TamaDesk 1.1.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
 
+**Android 3.3.0** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/android-3.3.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/android-3.3.0/TamaDroid-Link.apk)
+
+Update the same edition you have installed. Tap **＋ Import**, choose the complete patched BIN or a ZIP containing it, and choose **English** above the Meets shells. Both editions recognize six [English firmware revisions](android/assets/meets-en.csv) by SHA-256, including renamed files in subfolders. Other revisions and patch files alone will not match. Changing languages selects a separate save and requires the corresponding firmware.
+
 Meets opens in English by default on Windows. Click the language next to Meets to switch to Japanese. The six English versions require matching firmware and have separate saves. Fantasy uses `MeetsFantasyEnglish.bin`.
 
 **[Get the Pi image and join a household](https://aveycole.github.io/TamaDesk-and-Friends/host.html)**
@@ -19,7 +23,7 @@ Meets opens in English by default on Windows. Click the language next to Meets t
 </table>
 <table>
 <tr><th>TamaDroid · Android</th><th>WiiTama · Wii</th><th>TamaDS · 3DS</th></tr>
-<tr><td align="center"><a href="assets/guide/android.png"><img src="assets/guide/android.png" width="173" alt="ON Fairy clock setup on Android"></a></td>
+<tr><td align="center"><a href="assets/guide/android.png"><img src="assets/guide/android.png" width="173" alt="Android library showing the Meets language selector"></a></td>
 <td align="center"><a href="assets/guide/wii.png"><img src="assets/guide/wii.png" width="340" alt="Wii Connection V3 with the pink bezel"></a></td>
 <td align="center"><a href="assets/guide/3ds.png"><img src="assets/guide/3ds.png" width="320" alt="TamaDS lower-screen settings menu"></a></td></tr>
 </table>
@@ -44,7 +48,7 @@ Local play needs no server. For optional internet play use the [TamaLink setup g
 
 ## Source
 
-Windows starts at suite.ps1, Android at android/build.ps1, and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
+Windows starts at suite.ps1, Android at android/build.ps1 (pass -Local for the local-only edition), and console and Mac ports have their own directories. These are development scripts with machine-specific toolchain paths. Adjust paths before building. Android requires a JDK, Android SDK and separate APK signing. Console ports use devkitPro. Some native libraries and generated artwork require separate build steps. See LICENSE, LICENSE-tamaemu.txt and the component licenses. Artwork credits are in the source lists. Unofficial project, unaffiliated with Bandai.
 
 [Host your own TamaLink for friends over Wi-Fi](server/README.md)
 

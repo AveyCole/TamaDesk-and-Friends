@@ -26,9 +26,9 @@ final class ColorShell extends FrameLayout {
  final float[] x,y;
  float scale,dx,dy;
  ColorShell(ColorGame g){
-  super(g);game=g;f=FIT[g.model];
+  super(g);game=g;int skin=Library.shell(g.model);f=FIT[skin];
   x=new float[]{f[3],f[0],f[6]};y=new float[]{f[4],f[5],f[7]};
-  Bitmap photo=new Pastel(g).asset("on"+g.model+".img",1);
+  Bitmap photo=new Pastel(g).asset("on"+skin+".img",1);
   BitmapShader shader=new BitmapShader(photo,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
   Matrix mat=new Matrix();mat.setScale(200f/photo.getWidth(),200f/photo.getHeight());shader.setLocalMatrix(mat);paint.setShader(shader);
   float h=f[11]-f[9],cx=(f[8]+f[10])/2f,cy=f[9]+h*.56f;

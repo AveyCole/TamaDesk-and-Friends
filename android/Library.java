@@ -9,28 +9,60 @@ import java.util.*;
 import java.util.zip.*;
 import java.security.MessageDigest;
 public class Library extends Activity {
- public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);Alerts.permission(this,code,g);}
- String[] names=new String[20],hashes=new String[20],files=new String[20];
+ public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);Features.permission(this,code,g);}
+ static final int COUNT=26;
+ // The portable save IDs are identical on Windows, Wii, 3DS and Android.
+ static final int[] ENGLISH={25,24,23,21,22,20};
+ static boolean color(int id){return id>=0&&(id<9||id>=20&&id<COUNT);}
+ static int shell(int id){
+  for(int i=0;i<ENGLISH.length;i++)if(ENGLISH[i]==id)return 3+i;
+  return id;
+ }
+ String[] names=new String[COUNT],hashes=new String[COUNT],files=new String[COUNT];
+ boolean english;
+ TextView en,jp;
+ final View[] meets=new View[6];
+ int version(int id){return english&&id>=3&&id<9?ENGLISH[id-3]:id;}
+ String titleFor(int id){return color(id)||id==9?labels[shell(id)]+(id>=20?" • English":id>=3&&id<9?" • Japanese":""):names[id].replace(".bin","");}
+ void language(boolean useEnglish,boolean remember){
+  english=useEnglish;
+  if(remember)getSharedPreferences("library",0).edit().putBoolean("english",english).apply();
+  Pastel ui=new Pastel(this);
+  for(TextView t:new TextView[]{en,jp}){
+   boolean active=(t==en)==english;
+   t.setSelected(active);t.setBackground(ui.shape(active?Pastel.rose:Pastel.lilac,18));
+   t.setTextColor(active?android.graphics.Color.WHITE:Pastel.ink);
+  }
+  for(int n=0;n<meets.length;n++){
+   int id=version(3+n);
+   meets[n].setContentDescription(titleFor(id)+(getFileStreamPath(files[id]).isFile()?", installed":", import firmware"));
+  }
+ }
  String[] labels={"ON Wonder Garden","ON Magic","ON Fairy","Meets Sweets","Meets Sanrio","Meets Pastel","Meets Magical","Meets Fantasy","Meets Fairy","Connection V3"};
  Button importButton;LinearLayout list;boolean busy;
  void rows(String csv,int from,int count)throws Exception{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(csv)));for(int i=from;i<from+count;i++){String[] line=r.readLine().split(",");names[i]=line[0]+(from==10?".bin":"");hashes[i]=line[1];files[i]=from==10?"cart"+(i-10):"color"+i;}r.close();}
  int dp(int n){return (int)(n*getResources().getDisplayMetrics().density);}
  protected void onCreate(Bundle state){super.onCreate(state);
- try{rows("color.csv",0,9);rows("models.csv",10,10);}catch(Exception e){throw new RuntimeException(e);}
+ try{rows("color.csv",0,9);rows("models.csv",10,10);rows("meets-en.csv",20,6);}catch(Exception e){throw new RuntimeException(e);}
  names[9]="ConnectionV3EN.bin";hashes[9]=Main.ID;files[9]="cart";
  boolean configuring=this instanceof TamaWidget.Configure;
- if(!configuring&&"org.pocketv3.OPEN_FRIENDS".equals(getIntent().getAction())){getIntent().setAction(null);Friends.open(this);}
+ if(!configuring)Features.launch(this);
  int target=getIntent().getIntExtra("openPet",-1);
  getIntent().removeExtra("openPet");
+ boolean hasEN=false,hasJP=false;
+ for(int i=3;i<9;i++){hasEN|=getFileStreamPath(files[ENGLISH[i-3]]).exists();hasJP|=getFileStreamPath(files[i]).exists();}
+ english=getSharedPreferences("library",0).getBoolean("english",hasEN||!hasJP);
+ if(target>=20&&target<COUNT)english=true;
+ if(target>=3&&target<9)english=false;
  Pastel ui=new Pastel(this); ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);ui.paper(scroll);scroll.setVerticalScrollBarEnabled(false);
  list=ui.box(true);list.setBackground(ui.shape(Pastel.cream,26));list.setPadding(dp(12),dp(12),dp(12),dp(18));
  FrameLayout.LayoutParams frame=new FrameLayout.LayoutParams(-1,-2);frame.setMargins(dp(9),dp(10),dp(9),dp(12));scroll.addView(list,frame);setContentView(scroll);
- list.addView(ui.header(configuring?"My Tama":"TamaDroid Link",configuring?"Pick a home screen pet":"Choose a Tama to play"));
+ list.addView(ui.header(configuring?"My Tama":getApplicationInfo().loadLabel(getPackageManager()).toString(),configuring?"Pick a home screen pet":"Choose a Tama to play"));
  LinearLayout actions=ui.box(false);ui.add(list,actions,-2,7);
  if(!configuring)ui.split(actions,ui.choice("Local IR",Pastel.mint,()->new Pastel(this).menu("Local infrared","Connection V3",new String[]{"Open Connection V3 and tap its menu","Choose Local infrared on both devices","Use the same Wi-Fi or paired Bluetooth"},(d,i)->{})),-2);
- if(!configuring)ui.split(actions,ui.choice("Friends",Pastel.lilac,()->Friends.open(this)),-2);
+ if(!configuring)Features.friends(this,ui,actions);
  importButton=new Button(this);ui.pill(importButton,Pastel.lilac,15);importButton.setText("＋  Import");importButton.setOnClickListener(v->pick());ui.split(actions,importButton,-2);
- if(!configuring)ui.add(list,ui.choice("Pi sync   •   Link devices and saves",Pastel.pink,()->{if(!busy)new PiSync(this);}),-2,6);
+ if(!configuring)Features.sync(this,ui);
  String[][] bounds=new String[10][];
  try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("layout.csv")))){for(int k=0;k<10;k++)bounds[k]=r.readLine().split(",");}catch(IOException e){throw new IllegalStateException(e);}
  LinearLayout grid=null;
@@ -41,7 +73,16 @@ public class Library extends Activity {
   if(i==first){
    LinearLayout group=ui.box(false);group.setPadding(dp(5),0,dp(5),0);
    group.addView(ui.text(i==0?"Tamagotchi ON":i==3?"Meets":i==9?"Connection":"Classic",17,Pastel.ink),new LinearLayout.LayoutParams(0,-2,1));
-   group.addView(ui.text(i==3?"Japanese":i==10?"Experimental":"English",12,Pastel.rose));ui.add(list,group,-2,12);
+   if(i==3){
+    en=ui.choice("English",Pastel.lilac,()->language(true,true));
+    jp=ui.choice("Japanese",Pastel.lilac,()->language(false,true));
+    for(TextView chip:new TextView[]{en,jp}){
+     chip.setTextSize(13);chip.setPadding(dp(12),0,dp(12),0);chip.setMinHeight(dp(42));
+     LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,-2);
+     params.leftMargin=dp(5);group.addView(chip,params);
+    }
+   }else group.addView(ui.text(i==10?"Experimental":"English",12,Pastel.rose));
+   ui.add(list,group,-2,12);
   }
   int columns=i<9?3:i==9?1:2;
   if((i-first)%columns==0){grid=ui.box(false);ui.add(list,grid,-2,2);}
@@ -55,27 +96,79 @@ public class Library extends Activity {
   if(i<9)tile.addView(name,-1,dp(34));else tile.addView(name,new LinearLayout.LayoutParams(0,dp(35),1));
   if(i==9)tile.addView(ui.text("39 shells  ›  ",12,Pastel.rose));
   ui.split(grid,tile,-2);
-  tile.setOnClickListener(v->{if(busy)return;if(!getFileStreamPath(files[j]).exists()||(j<9&&getFileStreamPath(files[j]).length()!=8388608L)){pick();return;}
-  if(configuring){((TamaWidget.Configure)this).assign(j,img,j<10?labels[j]:title);return;}
-  Intent intent=new Intent(this,j<9?ColorGame.class:j==9?Main.class:org.pocketclassic.Main.class);
-  intent.putExtra("model",j);intent.putExtra("title",j<10?labels[j]:names[j]);startActivity(intent);});
-  if(!configuring&&state==null&&j==target&&getFileStreamPath(files[j]).exists())tile.post(tile::performClick);
+  if(j>=3&&j<9)meets[j-3]=tile;
+  tile.setOnClickListener(v->{
+   if(busy)return;
+   int id=version(j);
+   File file=getFileStreamPath(files[id]);
+   if(!file.isFile()||(color(id)&&file.length()!=8388608L)){pick();return;}
+   if(configuring){((TamaWidget.Configure)this).assign(id,img,id<10||id>=20?titleFor(id):title);return;}
+   Intent intent=new Intent(this,color(id)?ColorGame.class:id==9?Main.class:org.pocketclassic.Main.class);
+   intent.putExtra("model",id);intent.putExtra("title",color(id)?titleFor(id):id==9?labels[id]:names[id]);startActivity(intent);
+  });
+  if(!configuring&&state==null&&version(j)==target&&getFileStreamPath(files[target]).exists())tile.post(tile::performClick);
  }
+ language(english,false);
  TextView foot=ui.text(configuring?"Tap your widget to play.":"Each Tama has its own save.",13,Pastel.ink);foot.setGravity(Gravity.CENTER);ui.add(list,foot,32,9);
  }
  void pick(){if(!busy)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1);}
- int read(InputStream f,String name)throws Exception{
- int wanted=name==null?-1:Arrays.asList(names).indexOf(name);
- ByteArrayOutputStream out=new ByteArrayOutputStream();int n,total=0;byte[] buf=new byte[32768];
- while((n=f.read(buf))!=-1){total+=n;if(total>16777216)throw new IOException("Oversize entry");if((name==null||wanted>=0)&&total<=8388608)out.write(buf,0,n);}
- if(out.size()!=total||total==0)return 0;
- byte[] bytes=out.toByteArray();StringBuilder key=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))key.append(String.format(Locale.US,"%02X",b&255));int i=Arrays.asList(hashes).indexOf(key.toString());if(i<0)return 0;
- try(FileOutputStream o=openFileOutput(files[i]+".new",0)){o.write(bytes);o.getFD().sync();}if(!getFileStreamPath(files[i]+".new").renameTo(getFileStreamPath(files[i])))throw new IOException("Import failed");return 1;}
- protected void onActivityResult(int req,int status,Intent data){if(status!=RESULT_OK||data==null)return;
- busy=true;importButton.setText("Reading…");new Thread(()->{String report;
- try(BufferedInputStream in=new BufferedInputStream(getContentResolver().openInputStream(data.getData()))){
- in.mark(4);int a=in.read(),b=in.read();in.reset();int found=0;
- if(a==80&&b==75){try(ZipInputStream z=new ZipInputStream(in)){ZipEntry e;int entries=0;while((e=z.getNextEntry())!=null&&++entries<=80)found+=read(z,e.getName());}}else found=read(in,null);
- report=found+" compatible ROMs imported";}catch(Exception ex){report=ex.toString();}
- final String text=report;runOnUiThread(()->{busy=false;importButton.setText("＋  Import");Toast.makeText(this,text,Toast.LENGTH_LONG).show();});}).start();}
+ // Check bytes rather than ZIP paths. Only install files with known digests.
+ int read(InputStream in,byte[] data)throws Exception{
+  int total=0,n;
+  while(total<data.length&&(n=in.read(data,total,data.length-total))!=-1)total+=n;
+  if(total==0||in.read()!=-1)return -1;
+  MessageDigest md=MessageDigest.getInstance("SHA-256");md.update(data,0,total);
+  StringBuilder hash=new StringBuilder();
+  for(byte b:md.digest())hash.append(String.format(Locale.US,"%02X",b&255));
+  int id=Arrays.asList(hashes).indexOf(hash.toString());
+  if(id<0)return -1;
+  File tmp=getFileStreamPath(files[id]+".new");
+  try{
+   try(FileOutputStream o=new FileOutputStream(tmp)){o.write(data,0,total);o.getFD().sync();}
+   if(!tmp.renameTo(getFileStreamPath(files[id])))throw new IOException("Import failed");
+  }finally{if(tmp.exists())tmp.delete();}
+  return id;
+ }
+ BitSet importStream(BufferedInputStream in)throws Exception{
+  BitSet found=new BitSet(COUNT);byte[] buffer=new byte[8388608];
+  in.mark(4);int a=in.read(),b=in.read();in.reset();
+  if(a==80&&b==75){
+   try(ZipInputStream zip=new ZipInputStream(in)){
+    ZipEntry e;int entries=0;long total=0;
+    byte[] drain=new byte[32768];
+    while((e=zip.getNextEntry())!=null){
+     if(++entries>512)throw new IOException("Too many files. Try a smaller ZIP.");
+     if(e.isDirectory())continue;
+     if(e.getSize()<=8388608){
+      int id=read(zip,buffer);if(id>=0)found.set(id);
+     }
+     long skipped=0;int n;
+     while((n=zip.read(drain))!=-1)if((skipped+=n)+total>536870912L)throw new IOException("Try a smaller ZIP.");
+     total+=e.getSize();
+     if(total>536870912L)throw new IOException("Try a smaller ZIP.");
+    }
+   }
+  }else{int id=read(in,buffer);if(id>=0)found.set(id);}
+  return found;
+ }
+ void imported(BitSet found,String error){
+  busy=false;importButton.setText("＋  Import");
+  if(error!=null||found.isEmpty()){
+   new Pastel(this).menu("Import help",error!=null?error:"No compatible firmware found. Choose a supported BIN or ZIP. English Meets requires the full patched 8 MB ROM. A patch file alone or a different revision won’t match.",new String[]{"Choose a file"},(d,i)->pick());return;
+  }
+  boolean enFound=found.nextSetBit(20)>=20,jpFound=!found.get(3,9).isEmpty();
+  if(enFound!=jpFound)language(enFound,true);
+  else language(english,false);
+  String msg=found.cardinality()==1?titleFor(found.nextSetBit(0))+" imported":found.cardinality()+" compatible ROMs imported";
+  Toast.makeText(this,msg,Toast.LENGTH_LONG).show();
+ }
+ protected void onActivityResult(int req,int status,Intent data){
+  if(req!=1||status!=RESULT_OK||data==null||data.getData()==null)return;
+  busy=true;importButton.setText("Reading…");
+  new Thread(()->{
+   try(BufferedInputStream in=new BufferedInputStream(getContentResolver().openInputStream(data.getData()))){
+    BitSet ids=importStream(in);runOnUiThread(()->imported(ids,null));
+   }catch(Exception ex){runOnUiThread(()->imported(null,"Couldn’t import that file. Choose an unencrypted ZIP or a complete BIN."));}
+  }).start();
+ }
 }

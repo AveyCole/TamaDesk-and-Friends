@@ -16,6 +16,7 @@ final class LiveArt {
   }
  }
  LiveArt(Context ctx,int id)throws Exception{
+  id=Library.shell(id);
   model=id-10;
   String name="on"+id+".img";
   if(id<9){

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.community" android:versionCode="17" android:versionName="3.2.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.community" android:versionCode="18" android:versionName="3.3.0">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -16,7 +16,7 @@
 <activity android:name="org.pocketv3.Main" android:screenOrientation="portrait" android:exported="false"/>
 <activity android:name="org.pocketclassic.Main" android:screenOrientation="portrait" android:exported="false"/>
 <activity android:name="org.pocketv3.ColorGame" android:screenOrientation="portrait" android:exported="false"/>
-<receiver android:name="org.pocketv3.TamaWidget" android:exported="false" android:label="My Tama Local">
+<receiver android:name="org.pocketv3.TamaWidget" android:exported="false" android:label="My Tama Link">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/tama_info"/>
 </receiver>

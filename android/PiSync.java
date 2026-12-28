@@ -13,11 +13,11 @@ final class PiSync {
  final String root;
  final Pastel theme;
  int slot;
- String[] titles=new String[20];
+ String[] titles=new String[Library.COUNT];
  PiSync(Library app){
   a=app;theme=new Pastel(a);root=Friends.server(a);
   if(root.isEmpty()){Friends.settings(a);return;}
-  for(int i=0;i<20;i++)titles[i]=i<10?a.labels[i]:a.names[i].replace(".bin","");
+  for(int i=0;i<titles.length;i++)titles[i]=a.titleFor(i);
   call("status",null,r->{
    boolean linked=r.getBoolean("linked");
    String detail=(linked?"Linked to ":"Primary profile ")+r.getString("profile")+"  •  Device "+r.getString("device");
@@ -60,13 +60,13 @@ final class PiSync {
  }
  void choose(String op){
   ArrayList<Integer> ids=new ArrayList<>();ArrayList<String> items=new ArrayList<>();
-  for(int j=0;j<20;j++)if(a.getFileStreamPath(a.files[j]).exists()){ids.add(j);items.add(titles[j]);}
+  for(int j=0;j<titles.length;j++)if(a.getFileStreamPath(a.files[j]).exists()){ids.add(j);items.add(titles[j]);}
   if(ids.isEmpty()){notice("Import your ROM in the library first.");return;}
   theme.menu("Choose a Tama","Only installed models are shown",items.toArray(new String[0]),(x,i)->{
    slot=ids.get(i);
    if(LivePet.current!=null||LivePet.games!=0){notice("Pause the widget and close the active Tama first.");return;}
    final int generation=LivePet.epoch;
-   final File file=a.getFileStreamPath(slot<9?"color"+slot+".state":a.hashes[slot]+".sav");
+   final File file=a.getFileStreamPath(Library.color(slot)?"color"+slot+".state":a.hashes[slot]+".sav");
    AtomicFile local=new AtomicFile(file);
    call("inspect",null,h->{
     int rev=h.getInt("rev");boolean push="push".equals(op);
@@ -105,7 +105,7 @@ final class PiSync {
   if(data.length<12)return false;
   ByteBuffer b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
   if(id==9)return data.length==3088&&b.getInt()==0x31535633&&(data[1789]&255)<7&&(data[2933]&255)<4&&(data[2958]&255)<=64&&(data[2959]&255)<=64&&(data[2956]&255)<=8&&(data[2953]&255)<8;
-  if(id>=10)return data.length==1198&&b.getInt()==0x50430000+id-10;
+  if(id>=10&&id<20)return data.length==1198&&b.getInt()==0x50430000+id-10;
   if(data.length<168876||b.getInt()!=0x54313853||b.getInt()!=1||b.getInt()!=2776)return false;
   int n=168876;for(int i=n-2048;i<168876;i++){if(data[i]!=0&&data[i]!=1)return false;n+=4096*data[i];}
   return n==data.length;

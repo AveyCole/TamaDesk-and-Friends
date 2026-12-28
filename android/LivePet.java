@@ -22,9 +22,9 @@ public final class LivePet extends Service implements Runnable {
  final int[] priorColor=new int[16384];
  static Bitmap liveFrame(int id){return playing(id)?current.frame:null;}
  void publish(long now){
-  if(model<9)ColorGame.picture(color);
+  if(Library.color(model))ColorGame.picture(color);
   boolean full=frame==null||now>=fullAt;
-  boolean changed=model<9?!java.util.Arrays.equals(color,priorColor):!java.util.Arrays.equals(pixels,priorLCD);
+  boolean changed=Library.color(model)?!java.util.Arrays.equals(color,priorColor):!java.util.Arrays.equals(pixels,priorLCD);
   if(!changed&&!full)return;
   Bitmap next=changed||frame==null?art.render(color,pixels):frame;
   try{
@@ -32,7 +32,7 @@ public final class LivePet extends Service implements Runnable {
    else TamaWidget.imageOnly(this,widget,next);
    if(full)fullAt=now+4000;
    frame=next;failures=0;
-   if(model<9)System.arraycopy(color,0,priorColor,0,color.length);
+   if(Library.color(model))System.arraycopy(color,0,priorColor,0,color.length);
    else System.arraycopy(pixels,0,priorLCD,0,pixels.length);
   }catch(RuntimeException ex){
    // A launcher or Binder failure should not stop emulation.
@@ -72,7 +72,7 @@ public final class LivePet extends Service implements Runnable {
    if(!playing(id)){
     checkpointAndClear();
     widget=id;model=TamaWidget.prefs(this).getInt("pet"+id,-1);
-    if(model<0||model>19)throw new IOException();
+    if(model<0||model>=Library.COUNT)throw new IOException();
     epoch++;open();current=this;show(id);failures=0;fullAt=0;
     TamaWidget.prefs(this).edit().putInt("live",id).apply();
     last=saved=SystemClock.uptimeMillis();refresh=0;timer.postDelayed(this,16);
@@ -83,13 +83,13 @@ public final class LivePet extends Service implements Runnable {
  }
  void open()throws Exception{
   art=new LiveArt(this,model);frame=null;taps=new int[3];
-  String cart=model<9?"color"+model:model==9?"cart":"cart"+(model-10);
+  String cart=Library.color(model)?"color"+model:model==9?"cart":"cart"+(model-10);
   File path=getFileStreamPath(cart);
-  if(path.length()<1||path.length()>(model<9?8388608:model==9?524288:16384))throw new IOException();
+  if(path.length()<1||path.length()>(Library.color(model)?8388608:model==9?524288:16384))throw new IOException();
   byte[] rom=new byte[(int)path.length()];
   try(DataInputStream in=new DataInputStream(new FileInputStream(path))){in.readFully(rom);}
   String name;
-  if(model<9){
+  if(Library.color(model)){
    if(rom.length!=8388608||ColorGame.boot(rom)==0)throw new IOException();
    name=cart+".state";
   }else{
@@ -101,12 +101,12 @@ public final class LivePet extends Service implements Runnable {
   file=new AtomicFile(getFileStreamPath(name));
   if(file.getBaseFile().exists()){
    byte[] old=file.readFully();
-   if(model>=9&&old.length!=state.length)throw new IOException();
-   if((model<9?ColorGame.thaw(old):model==9?Main.state(old,1):org.pocketclassic.Main.state(old,1))==0)throw new IOException();
+   if(!Library.color(model)&&old.length!=state.length)throw new IOException();
+   if((Library.color(model)?ColorGame.thaw(old):model==9?Main.state(old,1):org.pocketclassic.Main.state(old,1))==0)throw new IOException();
   }
  }
  void save()throws IOException{
-  if(model<9)state=ColorGame.freeze();else if(model==9)Main.state(state,0);else org.pocketclassic.Main.state(state,0);
+  if(Library.color(model))state=ColorGame.freeze();else if(model==9)Main.state(state,0);else org.pocketclassic.Main.state(state,0);
   if(state==null||state.length==0)throw new IOException();
   FileOutputStream stream=file.startWrite();
   try{stream.write(state);file.finishWrite(stream);}catch(IOException e){file.failWrite(stream);throw e;}
@@ -116,9 +116,9 @@ public final class LivePet extends Service implements Runnable {
   try{
    long now=SystemClock.uptimeMillis();
    for(int ms=(int)Math.min(80,now-last);ms>0;){
-    int step=model<9?Math.min(ms,4):1,mask=0;
+    int step=Library.color(model)?Math.min(ms,4):1,mask=0;
     for(int j=0;j<3;j++)if(taps[j]>0){mask|=1<<j;taps[j]-=step;}
-    if(model<9)ColorGame.step(step,mask);else if(model==9)Main.tick(1,mask,pixels);else org.pocketclassic.Main.tick(1,mask,pixels);
+    if(Library.color(model))ColorGame.step(step,mask);else if(model==9)Main.tick(1,mask,pixels);else org.pocketclassic.Main.tick(1,mask,pixels);
     ms-=step;
    }
    last=now;

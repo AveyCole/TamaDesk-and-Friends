@@ -73,11 +73,11 @@ document.querySelectorAll('[data-files]').forEach(btn=>{
   btn.onclick=()=>{
     const id=btn.dataset.files;
     let list=['wii','3ds'].includes(id)?firmware.console:firmware.desktop;
-    if(id==='windows')list={...list,...Object.fromEntries(Object.entries(firmware.console).filter(([k])=>/^Meets.*(EN|English)\.bin$/.test(k)))};
+    if(id==='windows'||id==='android')list={...list,...Object.fromEntries(Object.entries(firmware.console).filter(([k])=>/^Meets.*(EN|English)\.bin$/.test(k)))};
     const group=document.createElement('div');
     group.className='filename';
     const heading=document.createElement('p');
-    heading.textContent='Use these exact filenames. Select a file to see its expected SHA-256 checksum. You only need the models you want to play.';
+    heading.textContent=id==='android'?'Android checks the contents of the BIN, so the name can differ. Tap a filename for the expected SHA-256. A patch file alone cannot be imported.':'Use these exact filenames. Select a file to see its expected SHA-256 checksum. You only need the models you want to play.';
     group.append(heading);
     for(const [file,hash] of Object.entries(list)){
       const details=document.createElement('details');
