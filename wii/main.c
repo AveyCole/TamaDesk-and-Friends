@@ -31,6 +31,8 @@ static inline u32 yuv(unsigned r,unsigned g,unsigned b){
 }
 static u32 lut[65536];static u16 square[128*128];
 #include "../v3segments.h"
+#include "../3ds/v3_lid.h"
+static int callBanner=1;
 #include "bounds.inc"
 #include "sides.inc"
 static void display(u32 *dst){
@@ -150,6 +152,7 @@ int main(void){
    VIDEO_WaitVSync();}
   if(quit)break;
   if(!begin_tama()){notice(4);continue;}
+  V3Watch calls={0};int kind=-1;u64 bannerUntil=0;
   int switching=0,hz=0;paused=0;
  picture_mode(&mode);int clear=2;u64 last=ticks_to_millisecs(gettime()),saved=last;int pulse[3]={0},pressed=2;
  while(!quit){
@@ -177,6 +180,14 @@ int main(void){
  sound(paused||silent?0:hz);
  flip^=1;if(pointplay)clear=2;if(clear){VIDEO_ClearFrameBuffer(&mode,fb[flip],COLOR_BLACK);paint_sides(fb[flip]);clear--;}display(fb[flip]);if(pointplay)pointer(fb[flip]);
  int status=paused?1:(model>0&&model<16&&!tg18_power(toy)?2:0);
+ if(!model&&!paused&&callBanner&&!paired){
+  int call=signal_event(&calls,read_signals(),now);
+  if(call>=0&&call<=3){kind=call;bannerUntil=now+4500;}
+  if(kind>=0&&now<bannerUntil){
+   static const char *labels[]={"Your Tama is calling","Your Tama is hungry","Your Tama is sick","Your Tama hatched or grew"};
+   nfb=fb[flip];nlabel(24,labels[kind],kind==CALL_GROW?2:1);clear=2;
+  }
+ }
  if(status){statusUI(fb[flip],status);clear=2;}
  VIDEO_SetNextFramebuffer(fb[flip]);VIDEO_Flush();VIDEO_WaitVSync();
  if(!status&&now-saved>(((model>=17&&model<=32)||model>=42)?180000:30000)){save_tama();saved=now;}

@@ -23,11 +23,31 @@ English is first for models with both editions. An explicit language preference 
 * **Mac** — Extract BIN files first. Select **＋ Import** and choose the files. Scroll to the section for your language. Use A, B and C or the shell buttons.
 * **Wii and 3DS** — Use the canonical filenames in the table of hashes on the SD card. The Windows Prepare-SD.ps1 helper can identify and rename files from a ZIP. On Wii scroll through installed firmware with the D-pad. On 3DS press L and R to move between pages, then tap a title. Use 1 / A / 2 on Wii and Y / B / A on 3DS.
 
-## Real time on Android
+## Background play and care alerts
 
-In an ON or Meets game, tap **☰** and select **Real time**. Turn it on separately for each pet. When the pet reopens, the emulator advances the firmware clock by the seconds since the last local save. Switching apps, locking the phone and closing the app all work. Enable this after setting the pet’s date and time. Leave it off to pause when you leave.
+### Android Local and Link
 
-The clock catches up on return. The app does not run continuously, replay every missed animation or send care alerts while closed. The firmware determines how care needs change. Manual phone clock changes can affect the interval. A transferred save starts a new local interval.
+1. Finish setting up the pet and tap **☰ → Background play → Start background play**. Allow notifications. Use **Notification settings** to adjust the alerts.
+2. Lock the screen, switch apps or open another pet. One pet keeps running at normal speed. It can get hungry or sick. Choosing **Switch from** saves the previous pet and selects the new one.
+3. Tap a care alert to return. To end the session, expand the ongoing notification and tap **Stop**, or use the game’s **Background play** menu. Stop before Pi transfers. Background play and alerts work locally without a server.
+
+| Pet | Alerts |
+| --- | --- |
+| Connection V3 | Attention, hunger, illness and hatch or growth from firmware signals. Repeat alerts are limited. |
+| P1, P1 JP and P2 JP | Attention icon and buzzer. |
+| ON, Meets, other Classic, earlier color and m!x | Buzzer activity when supported. Other sounds can trigger a notification and silent calls can be missed. |
+| Pix Wave 2 and Party | Background play only. No care detection. |
+
+Continuous play uses more battery. For long sessions, review **Background play → Battery settings**. [Android Doze](https://developer.android.com/training/monitoring-device-state/doze-standby) and manufacturer battery restrictions can suspend play or delay alerts. Check for the ongoing notification after a restart. Force stopping or rebooting ends the session.
+
+For ON and Meets, **☰ → Real time** is a separate clock option. With background play off, it advances the firmware clock upon reopening without sending alerts. It uses the time since the last local save. With both options off, leaving the game pauses it.
+
+### Connection V3 on other systems
+
+- **Windows** — Right-click the shell and enable **Care alerts**. Leave the game minimized or unfocused. Click its tray icon to return.
+- **Apple Silicon Mac** — Enable **Care alerts** in the game menu, allow notifications and minimize the game. Keep the computer awake. Closing the app ends play on either desktop.
+- **Nintendo 3DS** — Press **Start → Lid and lights**, select **Pocket** and close the lid during play. The notification light signals attention, hunger, illness and growth. Pocket requires adequate battery and system support. Sleep catches up on waking. Pause freezes the game.
+- **Wii** — Press **− → Care alerts** for in-game banners. Leave WiiTama running and unpaused. Alerts cannot appear in another channel or while the console is off.
 
 ## Limits
 

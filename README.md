@@ -1,14 +1,14 @@
 # TamaDesk and Friends
 
-**[Download TamaDesk 1.2.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.2.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
+**[Download TamaDesk 1.3.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
 
-**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.2.0)
+**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.3.0)
 
-**Android 3.4.0** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.2.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.2.0/TamaDroid-Link.apk)
+**Android 3.5.0** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.0/TamaDroid-Link.apk)
 
 Update the same edition you have installed. Tap **＋ Import**, choose the complete patched BIN or a ZIP containing it, and choose **English** above the Meets shells. Both editions recognize six [English firmware revisions](android/assets/meets-en.csv) by SHA-256, including renamed files in subfolders. Other revisions and patch files alone will not match. Changing languages selects a separate save and requires the corresponding firmware.
 
-On Android, open an ON or Meets pet and tap **☰ → Real time** to advance the pet’s clock when you return. This is optional for each pet. By default the pet pauses while you are away.
+To keep a pet active on Android, tap **☰ → Background play → Start background play** and allow notifications. One pet keeps playing when you lock the phone or open another pet. Connection V3 sends hunger, illness, attention and growth alerts. Expand the ongoing notification and tap **Stop** to save and end the session. [Battery settings, model limits and console controls](COMPATIBILITY.md#background-play-and-care-alerts).
 
 Meets opens in English by default on Windows. Click the language next to Meets to switch to Japanese. The six English versions require matching firmware and have separate saves. Fantasy uses `MeetsFantasyEnglish.bin`.
 

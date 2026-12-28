@@ -57,6 +57,7 @@ function startGame(i){if(!has(bits,i)){post('O');return}
  audio.resume();model=i;post('B'+i)
 }
 function started(){
+ post('A'+Number(!model&&localStorage.careV3==='1'));
  running=true;lastFrame=null;paused=false;waiting=false;keys=0;taps={};then=performance.now();
  root.innerHTML='<section id="device"><canvas width="880" height="1080"></canvas></section>';
  canvas=root.querySelector('canvas');ctx=canvas.getContext('2d');ctx.scale(2,2);
@@ -99,7 +100,7 @@ window.onkeydown=e=>{
 };
 window.onkeyup=e=>{let i='abc'.indexOf(e.key.toLowerCase());if(i>=0)keys&=~(1<<i)};
 window.onblur=()=>{keys=0;if(running)post('S')};
-function pause(){paused=!paused;gain.gain.value=0;then=performance.now()}
+function pause(){paused=!paused;post('Z'+Number(paused));gain.gain.value=0;then=performance.now()}
 function stop(){paired=waitingIR=false;running=false;gain.gain.value=0;post('E');model=-1}
 function menu(){
  if($('menu')){$('menu').remove();return}
@@ -111,6 +112,9 @@ function menu(){
  });
  btn(m,paused?'Resume':'Pause',()=>{pause();m.remove()});btn(m,'Speed    '+speed+'×',e=>{if(paired)return;speed=speed===4?1:speed*2;e.target.textContent='Speed    '+speed+'×'});
  btn(m,muted?'Enable sound':'Mute',()=>{muted=!muted;gain.gain.value=0;m.remove()});
+ if(!model)btn(m,'Care alerts   '+(localStorage.careV3==='1'?'On':'Off'),()=>{
+  localStorage.careV3=localStorage.careV3==='1'?'0':'1';post('A'+localStorage.careV3);m.remove()
+ });
  btn(m,'Choose a Tama',()=>{stop();library(bits)},'lav');btn(m,'Close',()=>post('Q'),'pink')
 }
 const lcd=document.createElement('canvas');lcd.width=lcd.height=128;const lc=lcd.getContext('2d'),pic=lc.createImageData(128,128);
@@ -153,6 +157,7 @@ function resizeChat(delta){
  if(follow)log.scrollTop=log.scrollHeight
 }
 function permissionDenied(){
+ localStorage.careV3='0';post('A0');
  alertMode=0;localStorage.alertMode='0';watchCursor='';
  if($('alertToggle')){$('alertToggle').textContent=alertLabels[0];$('hint').textContent='Allow TamaDesk notifications in System Settings to use alerts.'}
 }

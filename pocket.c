@@ -36,3 +36,12 @@ API int transmit(uint8_t *dst,int max){return max>0&&max<=64?v3_ir_tx(dst,max):0
 API int receive(const uint8_t *src,int n){if(n<=0||n>64-S.ir_rxn)return 0;v3_ir_rx(src,n);return n;}
 
 
+
+#include "v3segments.h"
+#include "3ds/v3_lid.h"
+// Call from the same thread that advances the machine.
+static V3Watch petWatch;
+API int careCall(uint64_t now){
+ return signal_event(&petWatch,read_signals(),now);
+}
+API void resetCare(void){memset(&petWatch,0,sizeof petWatch);}

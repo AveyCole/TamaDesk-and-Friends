@@ -11,4 +11,9 @@ foreach($abi in @("arm64-v8a","x86_64")){
  if($LASTEXITCODE){throw "ON / Meets build failed for $abi"}
  & $cc "--target=$target-linux-android26" -O3 -fPIC -shared '-Wl,-z,max-page-size=16384' '-Wl,--no-undefined' -o "$OutputDir\$abi\libs1.so" "$PSScriptRoot\s1jni.c" "$PSScriptRoot\..\3ds\s1port.c" @files @more -lm
  if($LASTEXITCODE){throw "S1 build failed for $abi"}
+ $base=Join-Path $PSScriptRoot ".."
+ $classic=@("bridge","tamalib","cpu","hw") | ForEach-Object {Join-Path $base "classic/$_.c"}
+ & $cc "--target=$target-linux-android26" -O3 -fPIC -shared -fvisibility=hidden '-Wl,-Bsymbolic' '-Wl,-z,max-page-size=16384' '-Wl,--no-undefined' -DV1_TS_EXACT -DV1_REGB -DV1_BZ_HW -DV1_K1_PULL -o "$OutputDir\$abi\libcare.so" "$PSScriptRoot\care.c" "$base\wii\t18\t18soc.c" "$base\wii\t18\t18cpu.c" @classic "$base\3ds\s1port.c" @files @more -lm
+ if($LASTEXITCODE){throw "Background core build failed for $abi"}
+
 }

@@ -73,7 +73,7 @@ public final class LivePet extends Service implements Runnable {
     checkpointAndClear();
     widget=id;model=TamaWidget.prefs(this).getInt("pet"+id,-1);
     if(model<0||model>=Library.COUNT)throw new IOException();
-    epoch++;open();current=this;show(id);failures=0;fullAt=0;
+    CareService.claim(model);epoch++;open();current=this;show(id);failures=0;fullAt=0;
     TamaWidget.prefs(this).edit().putInt("live",id).apply();
     last=saved=SystemClock.uptimeMillis();refresh=0;timer.postDelayed(this,16);
    }
@@ -137,6 +137,7 @@ public final class LivePet extends Service implements Runnable {
   }catch(Exception e){fail(e);}
  }
  void fail(Exception e){
+  if(current!=this&&model>=0)CareService.away(this,model,false);
   android.util.Log.e("LivePet","Widget stopped",e);
   android.widget.Toast.makeText(this,"Open this Tama in the library to check its ROM and save.",1).show();end();
  }
@@ -144,7 +145,8 @@ public final class LivePet extends Service implements Runnable {
   if(current!=this)return;
   timer.removeCallbacks(this);current=null;
   TamaWidget.prefs(this).edit().remove("live").apply();
-  try{save();}catch(Exception e){android.widget.Toast.makeText(this,"Could not save this Tama",1).show();}
+  boolean ok=true;try{save();}catch(Exception e){ok=false;android.widget.Toast.makeText(this,"Could not save this Tama",1).show();}
+  CareService.away(this,model,ok);
   if(frame!=null){final int m=model;final Bitmap snap=frame;TamaWidget.queue.execute(()->TamaWidget.write(getApplicationContext(),m,snap));}
   try{TamaWidget.update(this,widget,frame);}catch(RuntimeException e){android.util.Log.w("LivePet","Final frame",e);}
  }

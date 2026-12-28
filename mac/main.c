@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <time.h>
 #include <dlfcn.h>
 #include <pthread.h>
 #include <dispatch/dispatch.h>
@@ -150,6 +151,41 @@ static int validPi(int i,Obj data){
  for(int k=166828;k<168876;k++){if(p[k]>1)return 0;total+=p[k]*4096;}
  return total==n;
 }
+extern int careCall(uint64_t);
+extern void resetCare(void);
+static int activeId=-1,paused,careAlerts,lastKind=-1,catching;
+static uint64_t lastTick,lastStore,nextNotice;
+static uint64_t milliseconds(void){
+ struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);
+ return (uint64_t)t.tv_sec*1000+t.tv_nsec/1000000;
+}
+static void careSignal(uint64_t now){
+ if(!careAlerts||activeId||!center||wire)return;
+ int kind=careCall(now);
+ if(kind<0||kind>3||(kind==lastKind&&now<nextNotice))return;
+ lastKind=kind;nextNotice=now+300000;
+ const char *calls[]={"Your Tama is calling","Your Tama is hungry","Your Tama is sick","Your Tama hatched or grew"};
+ Obj item=NEW("UNMutableNotificationContent");
+ A(item,"setTitle:",STR("Connection V3"));A(item,"setBody:",STR(calls[kind]));
+ A(item,"setSound:",M(cls("UNNotificationSound"),"defaultSound"));
+ Obj req=((Obj(*)(Obj,Obj,Obj,Obj,Obj))msg)(cls("UNNotificationRequest"),sel("requestWithIdentifier:content:trigger:"),STR("TamaCare"),item,NULL);
+ B(center,"addNotificationRequest:withCompletionHandler:",req,0);M(item,"release");
+}
+// WebKit can stop delivering animation frames when the toy is minimized.
+// Keep exclusive access to the core on the UI queue, including checkpoints.
+static void unattended(void *unused){
+ uint64_t now=milliseconds();
+ if(live&&!paused&&!wire&&now-lastTick>=160){
+  unsigned char buf[32768];int hz;
+  uint64_t delta=now-lastTick;
+  if(delta>2000)delta=200;
+  int n=delta>200?200:(int)delta;
+  tickGame(n,0,buf,&hz);lastTick=now-delta+n;catching=1;
+  careSignal(now);
+  if(now-lastStore>=30000){saveGame(0);lastStore=now;}
+ }
+ dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW,(live&&!paused?100:800)*1000000LL),dispatch_get_main_queue(),NULL,unattended);
+}
 static void command(Obj self,Obj cmd,Obj controller,Obj message){
  Obj body=M(message,"body");
  if(!A(body,"isKindOfClass:",cls("NSString")))return;
@@ -193,11 +229,17 @@ static void command(Obj self,Obj cmd,Obj controller,Obj message){
   }M(data,"release");char line[64];snprintf(line,64,"imported(%d)",found);js(line);break;}
  case 'B':if(n>=0&&n<MODEL_COUNT){
   Obj data=rom(n);live=data&&beginGame(n,M(data,"bytes"),sizes[n],root);
+  activeId=n;lastTick=lastStore=milliseconds();catching=paused=0;lastKind=-1;resetCare();
   js(live?"started()":"missing()");}break;
+ case 'A':careAlerts=n!=0;if(careAlerts)askAlerts();break;
+ case 'Z':paused=n!=0;lastTick=milliseconds();catching=0;break;
  case 'F':{
   int ms,buttons,hz=0;unsigned char buf[32768];
   if(live&&sscanf(s+1,"%d,%d",&ms,&buttons)==2&&ms>0&&ms<=500){
-   int count=tickGame(ms,buttons,buf,&hz);if(wire)pumpIR();sendData(blob(buf,count),"frame",hz);
+   uint64_t now=milliseconds();
+   if(catching){if(now-lastTick<(uint64_t)ms)ms=(int)(now-lastTick);catching=0;}
+   lastTick=now;
+   int count=tickGame(ms,buttons,buf,&hz);careSignal(now);if(wire)pumpIR();sendData(blob(buf,count),"frame",hz);
   }break;}
  case 'S':if(live)saveGame(0);break;
  case 'E':disconnectIR();if(live)saveGame(1);live=0;break;
@@ -263,5 +305,5 @@ int main(void){
  A(win,"setContentView:",view);M(win,"center");
  Obj dir=A(cls("NSURL"),"fileURLWithPath:",STR(resources));
  B(view,"loadFileURL:allowingReadAccessToURL:",A(dir,"URLByAppendingPathComponent:",STR("index.html")),dir);
- A(win,"makeKeyAndOrderFront:",0);A(app,"activateIgnoringOtherApps:",1);M(app,"run");M(pool,"drain");return 0;
+ A(win,"makeKeyAndOrderFront:",0);A(app,"activateIgnoringOtherApps:",1);unattended(NULL);M(app,"run");M(pool,"drain");return 0;
 }

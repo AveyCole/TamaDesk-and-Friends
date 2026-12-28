@@ -15,7 +15,7 @@ static void press(const char *seq){
 }
 static void reload(void){assert(v3_state_load(baby,v3_state_size()));}
 int main(int argc,char **argv){
- assert(argc==2); FILE *f=fopen(argv[1],"rb");
+ assert(argc==2||argc==3); FILE *f=fopen(argv[1],"rb");
  assert(f&&fread(rom,1,sizeof rom,f)==sizeof rom&&fgetc(f)==EOF);fclose(f);
  v3_init(rom,sizeof rom);assert(v3_state_size()<=sizeof baby);
  assert(!sleep_gap(0,100)&&!sleep_gap(100,99)&&sleep_gap(1,7200001)==7200000);
@@ -39,6 +39,12 @@ int main(int argc,char **argv){
  assert(green==1);
  press("abbbbb");run_unattended(7000);
  v3_state_save(baby);
+ // Optional local fixture for tests/android/Probe.java. Never package a save.
+ if(argc==3){
+  FILE *out=fopen(argv[2],"wb");assert(out);
+  assert(fwrite(baby,1,v3_state_size(),out)==v3_state_size());
+  assert(!fclose(out));
+ }
  assert(read_signals().kind==CALL_FOOD);
  assert(signal_event(&w,read_signals(),92000)==CALL_FOOD);
  assert(signal_event(&w,read_signals(),93000)==-1);

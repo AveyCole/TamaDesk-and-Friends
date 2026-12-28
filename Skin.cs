@@ -119,6 +119,7 @@ void ResizeShell(float factor){
   entry.Checked=speed==multiplier;rate.DropDownItems.Add(entry);
  }
  menu.Items.Add(mute?"Enable sound":"Mute",null,delegate{Toggle(2);});
+ menu.Items.Add(care?"Care alerts    On":"Care alerts    Off",null,delegate{SetCare(!care);});
  menu.Items.Add("Minimize",null,delegate{WindowState=FormWindowState.Minimized;});
  menu.Items.Add("Close",null,delegate{Close();});TamaMenu.Style(menu,"TamaDesk");return menu;}
  void MenuAt(Point pos){

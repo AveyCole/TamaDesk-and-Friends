@@ -75,11 +75,12 @@ public class Main extends Activity {
  }catch(Exception ex){toast(ex.getMessage());runOnUiThread(()->update());}}).start();}
  void load(byte[] rom)throws Exception{
  if(!hash(rom).equals(ID))throw new IOException("Unrecognized cartridge");
- save=new byte[start(rom)];AtomicFile file=new AtomicFile(new File(getFilesDir(),id+".sav"));
+ CareService.claim(9);careVersion=CareService.version(9);save=new byte[start(rom)];AtomicFile file=new AtomicFile(new File(getFilesDir(),id+".sav"));
  if(file.getBaseFile().exists()){byte[] old=file.readFully();if(state(old,1)==0)throw new IOException("Invalid save");}
  running=true;then=SystemClock.uptimeMillis();update();}
- void persist(){if(!running)return;state(save,0);AtomicFile f=new AtomicFile(new File(getFilesDir(),id+".sav"));FileOutputStream os=null;try{os=f.startWrite();os.write(save);f.finishWrite(os);org.pocketv3.TamaWidget.capture(toy,9);}catch(Exception e){f.failWrite(os);toast("Could not save");}}
+ void persist(){saveOK=false;if(!running)return;state(save,0);AtomicFile f=new AtomicFile(new File(getFilesDir(),id+".sav"));FileOutputStream os=null;try{os=f.startWrite();os.write(save);f.finishWrite(os);saveOK=true;org.pocketv3.TamaWidget.capture(toy,9);}catch(Exception e){f.failWrite(os);toast("Could not save");}}
  void update(){label.setText(running?"☰   "+rows[skin][12]+"    ·    "+(paused?"Paused":speed+"×")+(remote!=null?"    TamaLink":link==null?"":link.ready?"    IR":"    Pairing…"):"Open ROM   ·   BIN or ZIP");}
+ int careVersion;boolean saveOK;
  int generation;protected void onCreate(Bundle b){super.onCreate(b);generation=org.pocketv3.LivePet.take();
  prefs=getPreferences(0);skin=prefs.getInt("skin",1);mute=prefs.getBoolean("mute",false);
  try{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("skins.csv")));ArrayList<String[]> a=new ArrayList<>();String line;while((line=r.readLine())!=null)a.add(line.split(","));rows=a.toArray(new String[0][]);r.close();}catch(Exception ex){throw new RuntimeException(ex);}
@@ -89,7 +90,7 @@ public class Main extends Activity {
  try{track=new AudioTrack(AudioManager.STREAM_MUSIC,32000,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(8192,AudioTrack.getMinBufferSize(32000,4,2)),AudioTrack.MODE_STREAM);track.play();}catch(Exception e){track=null;}
  }
  void speedMenu(){new org.pocketv3.Pastel(this).menu("Speed","Playing at "+speed+"×",new String[]{"1×    Normal","2×    Fast","4×    Extra fast"},(d,i)->{speed=1<<i;update();});}
- void menu(){String[] opts={"Choose shell",paused?"Resume":"Pause",mute?"Enable sound":"Mute","Speed    "+speed+"×",link!=null||remote!=null?"Disconnect IR":"Local infrared","Open BIN or ZIP","Controls","Friends"};
+ void menu(){String[] opts={"Choose shell",paused?"Resume":"Pause",mute?"Enable sound":"Mute","Speed    "+speed+"×",link!=null||remote!=null?"Disconnect IR":"Local infrared","Open BIN or ZIP","Controls","Friends",CareService.label(9)};
  new Pastel(this).menu("Connection V3",rows[skin][12],opts,(d,i)->{switch(i){
  case 0:String[] names=new String[rows.length];for(int j=0;j<names.length;j++)names[j]=rows[j][12];new Pastel(this).show("Shells","Choose your favorite",names,rows,skin,null,(dialog,k)->toy.change(k));break;
  case 1:paused=!paused;break;case 2:mute=!mute;prefs.edit().putBoolean("mute",mute).apply();break;
@@ -98,6 +99,7 @@ public class Main extends Activity {
  case 4:if(link!=null||remote!=null)closeIR();else network();break;
  
  case 5:pick();break;
+ case 8:CareService.options(this,9,"Connection V3");break;
  case 6:new Pastel(this).menu("Controls","Connection V3",new String[]{"A    Move to the next icon","B    Confirm or set the clock","C    Go back","Swipe to change shells"},(dlg,k)->{});break;}update();});}
  void closeIR(){epoch++;if(remote!=null){remote.cancel();remote=null;}
   LocalIR old=link;link=null;if(old!=null)old.cancel();
@@ -122,8 +124,8 @@ public class Main extends Activity {
   }
   LocalIR.bluetooth(this);
  }
- protected void onResume(){super.onResume();if(!org.pocketv3.LivePet.enter(generation)){running=false;recreate();return;}active=true;then=SystemClock.uptimeMillis();toy.postOnAnimation(toy);}
- protected void onPause(){if(active)org.pocketv3.LivePet.leave();active=false;toy.removeCallbacks(toy);toy.held=0;persist();super.onPause();}
+ protected void onResume(){super.onResume();if(running){CareService.claim(9);if(careVersion!=CareService.version(9)){running=false;recreate();return;}}if(!org.pocketv3.LivePet.enter(generation)){running=false;recreate();return;}active=true;then=SystemClock.uptimeMillis();toy.postOnAnimation(toy);}
+ protected void onPause(){if(active){org.pocketv3.LivePet.leave();active=false;toy.removeCallbacks(toy);toy.held=0;if(CareService.enabled(9))closeIR();persist();CareService.away(this,9,running&&!paused&&saveOK);}super.onPause();}
  protected void onDestroy(){closeIR();if(track!=null)track.release();super.onDestroy();}
  class Toy extends View implements Runnable {
  Bitmap shell;Paint paint=new Paint(3);float[] d=new float[12];int held;int[] taps=new int[3];float down,scale,ox,oy;boolean swipe;

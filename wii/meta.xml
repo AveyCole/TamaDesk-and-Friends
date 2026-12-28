@@ -2,7 +2,7 @@
 <app version="1">
  <name>WiiTama</name>
  <coder>WiiTama</coder>
- <version>3.1.0</version>
- <short_description>24 models with local Wi-Fi save transfer</short_description>
- <long_description>Copy supported BIN files to apps/PocketTama. Press Minus for settings. Select Local Wi-Fi for save transfers. In play use 1/A/2. B pauses and HOME saves and exits.</long_description>
+ <version>3.5.0</version>
+ <short_description>51 firmware revisions with V3 care alerts</short_description>
+ <long_description>Copy supported BIN files to apps/PocketTama. Press Minus for settings and V3 care alerts. Select Local Wi-Fi for save transfers. In play use 1/A/2. B pauses and HOME saves and exits.</long_description>
 </app>

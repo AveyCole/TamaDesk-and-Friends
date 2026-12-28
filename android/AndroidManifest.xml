@@ -1,6 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.community" android:versionCode="19" android:versionName="3.4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.community" android:versionCode="20" android:versionName="3.5.0">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.WAKE_LOCK"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -10,6 +11,8 @@
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
 <application android:allowBackup="false" android:extractNativeLibs="true" android:icon="@drawable/pocket" android:label="TamaDroid Link" android:theme="@android:style/Theme.Material.NoActionBar">
 <service android:name="org.pocketv3.Alerts" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
+<service android:name="org.pocketv3.CareService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-selected virtual pet emulation at real speed with local care notifications while screen is locked. User can stop from the notification."/></service>
 <service android:name="org.pocketv3.LivePet" android:exported="false" android:foregroundServiceType="specialUse">
 <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started interactive virtual pet widget while screen is on"/></service>
 <activity android:name="org.pocketv3.Library" android:screenOrientation="portrait" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>

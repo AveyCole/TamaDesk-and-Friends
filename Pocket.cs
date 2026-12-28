@@ -11,6 +11,36 @@ partial class Pocket:Form {
  [DllImport("PocketCore.dll")] static extern int advance(int ms,int keys,[Out] byte[] screen);
  [DllImport("PocketCore.dll")] static extern int snapshot([In,Out] byte[] data,int n,int load);
 
+ [DllImport("PocketCore.dll")] static extern int careCall(ulong ms);
+ [DllImport("PocketCore.dll")] static extern void resetCare();
+ NotifyIcon tray;
+ bool care;
+ int lastCall=-1;
+ long nextCall,nextCheck;
+ void RestorePet(){
+  if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
+  Show();Activate();
+ }
+ void SetCare(bool on){
+  care=on;
+  if(on&&tray==null){
+   tray=new NotifyIcon{Icon=Icon,Text="TamaDesk  /  Connection V3"};
+   tray.BalloonTipClicked+=delegate{RestorePet();};
+   tray.MouseClick+=delegate{RestorePet();};
+  }
+  if(tray!=null)tray.Visible=on;
+  resetCare();lastCall=-1;
+  try{File.WriteAllText(prefs+".care",on?"1":"0");}catch(IOException){}
+ }
+ void CarePulse(long now){
+  if(!care||pause||now<nextCheck||peer!=null)return;
+  nextCheck=now+150;
+  int kind=careCall((ulong)now);
+  if(kind<0||kind>3||ContainsFocus||(kind==lastCall&&now<nextCall))return;
+  lastCall=kind;nextCall=now+300000;
+  string[] calls={"Your Tama is calling","Your Tama is hungry","Your Tama is sick","Your Tama hatched or grew"};
+  tray.ShowBalloonTip(8000,"Connection V3",calls[kind],ToolTipIcon.None);
+ }
  static byte[] lcd=new byte[970],rom;
  static int size;
  static string save;
@@ -120,8 +150,9 @@ partial class Pocket:Form {
  Text="TamaDesk   /   Connection EN";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  ClientSize=new Size(440,540);FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
  DoubleBuffered=true;BackColor=TransparencyKey=Color.FromArgb(1,2,3);int initial=second?2:1;if(File.Exists(prefs))int.TryParse(File.ReadAllText(prefs),out initial);skin=Math.Abs(initial%Count);int pct=125;if(File.Exists(prefs+".size"))int.TryParse(File.ReadAllText(prefs+".size"),out pct);ResizeShell(pct>=75&&pct<=150?pct/100f:1.25f);Shown+=delegate{if(autoJoin){Left=Screen.FromControl(this).WorkingArea.Left+Screen.FromControl(this).WorkingArea.Width/2;Join("127.0.0.1");}};
+ if(File.Exists(prefs+".care")&&File.ReadAllText(prefs+".care")=="1")SetCare(true);
  Deactivate+=delegate{keys=mouse=0;held=false;};
- FormClosing+=delegate{timer.Stop();audio.Dispose();Disconnect();Save();try{File.WriteAllText(prefs,skin.ToString());File.WriteAllText(prefs+".size",((int)Math.Round(zoom*100)).ToString());}catch(IOException){}};
+ FormClosing+=delegate{timer.Stop();if(tray!=null)tray.Dispose();audio.Dispose();Disconnect();Save();try{File.WriteAllText(prefs,skin.ToString());File.WriteAllText(prefs+".size",((int)Math.Round(zoom*100)).ToString());}catch(IOException){}};
 
  timer.Tick+=delegate{long now=clock.ElapsedMilliseconds;int dt=(int)Math.Min(200,now-last);last=now;
  if(peer!=null)Pump();
@@ -130,6 +161,7 @@ partial class Pocket:Form {
   int hz=advance(1,Buttons(),lcd);audio.Push(mute||rate>1?0:hz);
   if(peer!=null&&rate>1&&j%4==3){Pump();if(Rate(now)==1)break;}
  }}else audio.Push(0);Pump();
+ CarePulse(now);
  if(now-saved>15000){saved=now;Save();}Invalidate();};timer.Start();}
  void Toggle(int i){if(i==0)pause=!pause;if(i==1)speed=speed==1?2:speed==2?4:1;if(i==2)mute=!mute;}
  protected override void OnKeyDown(KeyEventArgs e){int k=e.KeyValue-65;if(k>=0&&k<3){if((keys&(1<<k))==0)Tap(k);keys|=1<<k;}

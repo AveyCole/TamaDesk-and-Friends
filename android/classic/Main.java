@@ -1,4 +1,5 @@
 package org.pocketclassic;
+import org.pocketv3.CareService;
 import android.app.*;
 import android.content.*;
 import android.os.*;
@@ -38,11 +39,12 @@ public class Main extends Activity {
  else accept(read(f,16384));runOnUiThread(()->{update();choose();});}catch(Exception e){toast(e.toString());runOnUiThread(()->update());}}).start();}
  void load(byte[] rom,int which)throws Exception{
  if(!hash(rom).equals(models[which][1]))throw new IOException("Invalid ROM");
- persist();running=false;model=which;id=models[which][1];toy.change(model);save=new byte[start(rom,model)];prefs.edit().putInt("last",model).apply();AtomicFile file=new AtomicFile(new File(getFilesDir(),id+".sav"));
+ persist();if(running&&model!=which)CareService.away(this,model+10,!paused&&saveOK);running=false;model=which;getIntent().putExtra("model",model+10);CareService.claim(10+model);careVersion=CareService.version(10+model);id=models[which][1];toy.change(model);save=new byte[start(rom,model)];prefs.edit().putInt("last",model).apply();AtomicFile file=new AtomicFile(new File(getFilesDir(),id+".sav"));
  if(file.getBaseFile().exists()){byte[] old=file.readFully();if(state(old,1)==0)throw new IOException("Invalid save");}
  running=true;then=SystemClock.uptimeMillis();update();}
- void persist(){if(!running)return;state(save,0);AtomicFile f=new AtomicFile(new File(getFilesDir(),id+".sav"));FileOutputStream os=null;try{os=f.startWrite();os.write(save);f.finishWrite(os);org.pocketv3.TamaWidget.capture(toy,10+model);}catch(Exception e){f.failWrite(os);toast("Could not save");}}
+ void persist(){saveOK=false;if(!running)return;state(save,0);AtomicFile f=new AtomicFile(new File(getFilesDir(),id+".sav"));FileOutputStream os=null;try{os=f.startWrite();os.write(save);f.finishWrite(os);saveOK=true;org.pocketv3.TamaWidget.capture(toy,10+model);}catch(Exception e){f.failWrite(os);toast("Could not save");}}
  void update(){label.setText(running?"☰   "+models[model][0]+"    ·    "+(paused?"Paused":speed+"×"):"Open classic ROMs   ·   BIN or ZIP");}
+ int careVersion;boolean saveOK;
  int generation;protected void onCreate(Bundle b){super.onCreate(b);generation=org.pocketv3.LivePet.take();prefs=getPreferences(0);model=getIntent().getIntExtra("model",10)-10;mute=prefs.getBoolean("mute",false);
  try{models=csv("models.csv");layout=csv("layout.csv");}catch(Exception ex){throw new RuntimeException(ex);} LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER);box.setFitsSystemWindows(true);
  toy=new Toy();box.addView(toy,new LinearLayout.LayoutParams(-1,0,1));label=new Button(this);label.setAllCaps(false);label.setOnClickListener(v->{if(running)menu();else pick();});new org.pocketv3.Pastel(this).bar(box,label);setContentView(box);update();
@@ -50,9 +52,9 @@ public class Main extends Activity {
  try{track=new AudioTrack(AudioManager.STREAM_MUSIC,32000,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(8192,AudioTrack.getMinBufferSize(32000,4,2)),AudioTrack.MODE_STREAM);track.play();}catch(Exception e){track=null;}
  }
  void speedMenu(){new org.pocketv3.Pastel(this).menu("Speed","Playing at "+speed+"×",new String[]{"1×    Normal","2×    Fast","4×    Extra fast"},(d,i)->{speed=1<<i;update();});}
- void menu(){String[] options={"Choose pet",paused?"Resume":"Pause",mute?"Enable sound":"Mute","Speed    "+speed+"×","Open BIN or ZIP","Tap sensor"};
- new org.pocketv3.Pastel(this).menu("Classic",models[model][0],options,(d,i)->{switch(i){case 0:choose();break;case 1:paused=!paused;break;case 2:mute=!mute;prefs.edit().putBoolean("mute",mute).apply();break;case 3:speedMenu();break;case 4:pick();break;case 5:toy.taps[3]=120;break;}update();});} protected void onResume(){super.onResume();if(!org.pocketv3.LivePet.enter(generation)){running=false;recreate();return;}active=true;then=SystemClock.uptimeMillis();toy.postOnAnimation(toy);}
- protected void onPause(){if(active)org.pocketv3.LivePet.leave();active=false;toy.removeCallbacks(toy);toy.held=0;persist();super.onPause();}
+ void menu(){String[] options={"Choose pet",paused?"Resume":"Pause",mute?"Enable sound":"Mute","Speed    "+speed+"×","Open BIN or ZIP","Tap sensor",CareService.label(model+10)};
+ new org.pocketv3.Pastel(this).menu("Classic",models[model][0],options,(d,i)->{switch(i){case 0:choose();break;case 1:paused=!paused;break;case 2:mute=!mute;prefs.edit().putBoolean("mute",mute).apply();break;case 3:speedMenu();break;case 4:pick();break;case 6:CareService.options(this,model+10,models[model][0]);break;case 5:toy.taps[3]=120;break;}update();});} protected void onResume(){super.onResume();if(running){CareService.claim(10+model);if(careVersion!=CareService.version(10+model)){running=false;recreate();return;}}if(!org.pocketv3.LivePet.enter(generation)){running=false;recreate();return;}active=true;then=SystemClock.uptimeMillis();toy.postOnAnimation(toy);}
+ protected void onPause(){if(active){org.pocketv3.LivePet.leave();active=false;toy.removeCallbacks(toy);toy.held=0;persist();CareService.away(this,10+model,running&&!paused&&saveOK);}super.onPause();}
  protected void onDestroy(){if(track!=null)track.release();super.onDestroy();}
  class Toy extends View implements Runnable {
  Bitmap shell;Paint paint=new Paint(3);float[] d=new float[24];int held;int[] taps=new int[8];float down,scale,ox,oy;boolean swipe;

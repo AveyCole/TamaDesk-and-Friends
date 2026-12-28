@@ -64,7 +64,7 @@ final class PiSync {
   if(ids.isEmpty()){notice("Import your ROM in the library first.");return;}
   theme.menu("Choose a Tama","Only installed models are shown",items.toArray(new String[0]),(x,i)->{
    slot=ids.get(i);
-   if(LivePet.current!=null||LivePet.games!=0){notice("Pause the widget and close the active Tama first.");return;}
+   if(CareService.busy()||LivePet.current!=null||LivePet.games!=0){notice("Stop background play, pause the widget and close the active Tama first.");return;}
    final int generation=LivePet.epoch;
    final File file=a.getFileStreamPath(Library.color(slot)?"color"+slot+".state":a.hashes[slot]+".sav");
    AtomicFile local=new AtomicFile(file);
@@ -96,7 +96,7 @@ final class PiSync {
   });
  }
  static void idle(int generation)throws IOException{
-  if(generation!=LivePet.epoch||LivePet.current!=null||LivePet.games!=0)throw new IOException("Pet started. Pause it and try again.");
+  if(generation!=LivePet.epoch||CareService.busy()||LivePet.current!=null||LivePet.games!=0)throw new IOException("Pet started. Pause it and try again.");
  }
  static void write(AtomicFile f,byte[] data)throws IOException{
   FileOutputStream s=f.startWrite();try{s.write(data);f.finishWrite(s);}catch(IOException e){f.failWrite(s);throw e;}
