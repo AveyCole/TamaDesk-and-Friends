@@ -15,8 +15,8 @@ static class PetWire {
  int offset=(op-1)*1024,n=op>0?Math.Min(1024,data.Length-offset):0;
  var p=new byte[n==0?16:n+20];Put32(p,0,magic);Put32(p,4,token);Put32(p,8,(uint)op);Put32(p,12,crc);
  if(n>0){Put32(p,16,(uint)data.Length);Buffer.BlockCopy(data,offset,p,20,n);}return p;}
- static bool Valid(int id,byte[] old,byte[] buf){
- if(id>=10)return old.Length==buf.Length&&BitConverter.ToInt32(buf,0)==0x50430000+id-10;
+ public static bool Valid(int id,byte[] old,byte[] buf){
+ if(id>=10&&id<20)return old.Length==buf.Length&&BitConverter.ToInt32(buf,0)==0x50430000+id-10;
  int n=166100+BitConverter.ToInt32(old,8);if(buf.Length<n)return false;
  for(int i=0;i<12;i++)if(old[i]!=buf[i])return false;
  int total=n;for(int i=n-2048;i<n;i++){if(buf[i]>1)return false;total+=4096*buf[i];}return total==buf.Length;}

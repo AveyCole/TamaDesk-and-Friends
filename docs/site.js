@@ -72,7 +72,8 @@ document.querySelectorAll('[data-screen]').forEach(btn=>{
 document.querySelectorAll('[data-files]').forEach(btn=>{
   btn.onclick=()=>{
     const id=btn.dataset.files;
-    const list=['wii','3ds'].includes(id)?firmware.console:firmware.desktop;
+    let list=['wii','3ds'].includes(id)?firmware.console:firmware.desktop;
+    if(id==='windows')list={...list,...Object.fromEntries(Object.entries(firmware.console).filter(([k])=>/^Meets.*(EN|English)\.bin$/.test(k)))};
     const group=document.createElement('div');
     group.className='filename';
     const heading=document.createElement('p');

@@ -8,7 +8,7 @@ New-Item -ItemType Directory -Force "$b\romfs"|Out-Null
 Set-Location $b
 if(!(Test-Path romfs\38.bin)){
 $pics=1..32|ForEach-Object {"/resource:$p\photos\$_.img,Photo$_"}
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 "/resource:$p\mobile\res\raw\typingdots.wav,typingdots.wav" "/resource:$p\mobile\res\raw\received.wav,received.wav" /main:Export3DS /out:Pack.exe /win32icon:"$p\app.ico" "$p\Pocket.cs" "$p\Skin.cs" "$p\TamaMenu.cs" "$p\Link.cs" "$p\Buzzer.cs" "$PSScriptRoot\Pack.cs" /r:"$env:windir\Microsoft.NET\Framework64\v4.0.30319\Microsoft.VisualBasic.dll" "/resource:$p\Shells1.png,Shells1.png" "/resource:$p\Shells2.png,Shells2.png" @pics /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.Extensions.dll "$p\Handoff.cs"
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 "/resource:$p\mobile\res\raw\typingdots.wav,typingdots.wav" "/resource:$p\mobile\res\raw\received.wav,received.wav" /main:Export3DS /out:Pack.exe /win32icon:"$p\app.ico" "$p\Pocket.cs" "$p\Skin.cs" "$p\TamaMenu.cs" "$p\Link.cs" "$p\Buzzer.cs" "$PSScriptRoot\Pack.cs" /r:"$env:windir\Microsoft.NET\Framework64\v4.0.30319\Microsoft.VisualBasic.dll" "/resource:$p\Shells1.png,Shells1.png" "/resource:$p\Shells2.png,Shells2.png" @pics /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.Extensions.dll "$p\Handoff.cs" "$p\PiSync.cs" "$p\PetWire.cs"
 if($LASTEXITCODE){throw "assets"}
 .\Pack.exe
 if($LASTEXITCODE){throw "visuals"}

@@ -38,7 +38,7 @@ def create(auth='http://127.0.0.1:31835/v1'):
     if r.status!=200:raise web.HTTPUnauthorized()
     uid=(await r.json())['id']
   except (asyncio.TimeoutError,ClientError):raise web.HTTPServiceUnavailable()
-  tag=hashlib.sha256(('plaza/'+token).encode()).hexdigest()[:8].upper()
+  tag=hashlib.sha256(('plaza/'+uid).encode()).hexdigest()[:8].upper()
   now=time.monotonic()
   while posts and posts[0][0]<=now-86400:posts.popleft()
   if data['op']=='send':

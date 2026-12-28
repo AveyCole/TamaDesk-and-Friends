@@ -199,6 +199,7 @@ static int fheader(char *head,const char *name,char *value,int cap){
   int n=strcspn(p,"\r\n");if(n>=cap)return 0;memcpy(value,p,n);value[n]=0;return 1;
  }return 0;
 }
+static const char *piBody;
 static int frequest(int ws){
  char hdr[1800],key[84],accept[64],v[96];unsigned char randbuf[16],sha[20];size_t n;
  if(tl.fd<0&&!fopen_tls())return 0;
@@ -210,8 +211,11 @@ static int frequest(int ws){
   strcat(key,"258EAFA5-E914-47DA-95CA-C5AB0DC85B11");
   mbedtls_sha1((unsigned char*)key,strlen(key),sha);
   mbedtls_base64_encode((unsigned char*)accept,sizeof accept,&n,sha,20);
+ }else if(piBody){
+  fend=NTIME+90000;
+  snprintf(hdr,sizeof hdr,"POST /profile HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer %s\r\nContent-Type: application/json\r\nContent-Length: %u\r\n\r\n",FH,tl.secret,(unsigned)strlen(piBody));
  }else snprintf(hdr,sizeof hdr,"POST %s HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer %s\r\nContent-Type: application/json\r\nContent-Length: %u\r\n\r\n%s","/names/",FH,tl.secret,(unsigned)strlen(tl.body),tl.body);
- if(!fwrite_tls(hdr))return 0;
+ if(!fwrite_tls(hdr)||(piBody&&!fwrite_tls(piBody)))return 0;
  int used=0;
  while(used<sizeof hdr-1){
   if(fread_tls(hdr+used,1)!=1)return 0;
@@ -227,7 +231,14 @@ static int frequest(int ws){
  }
  if(!strncmp(hdr,"HTTP/1.1 403 ",13))return ferror_msg("Ask host to add this code");
  if(strncmp(hdr,"HTTP/1.1 200 ",13)||!fheader(hdr,"Content-Length",v,sizeof v))return ferror_msg("Server unavailable");
- long length=strtol(v,NULL,10);if(length<=0||length>=sizeof tl.response)return 0;
+ long length=strtol(v,NULL,10);
+ if(piBody){
+  if(length<=0||length>12*1024*1024)return ferror_msg("Save too large");
+  char *body=malloc(length+1);if(!body)return ferror_msg("Low memory");
+  for(used=0;used<length;){int r=fread_tls(body+used,length-used);if(r<=0){free(body);return 0;}used+=r;}
+  body[length]=0;tl.result=cJSON_Parse(body);free(body);return tl.result!=NULL;
+ }
+ if(length<=0||length>=sizeof tl.response)return 0;
  for(used=0;used<length;){int r=fread_tls(tl.response+used,length-used);if(r<=0)return 0;used+=r;}
  tl.response[length]=0;tl.result=cJSON_Parse(tl.response);
  return tl.result!=NULL;
@@ -235,6 +246,7 @@ static int frequest(int ws){
 static void fwork(void){
  tl.err[0]=0;
  if(!frequest(0)){fdrop();if(!tl.err[0])ferror_msg("Offline - retrying");return;}
+ if(piBody)return;
  if(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(tl.result,"ready"))&&tl.to[0]){
   if(!frequest(1)){fdrop();if(!tl.err[0])ferror_msg("Link expired");}
  }

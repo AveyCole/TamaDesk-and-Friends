@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -94,6 +94,9 @@ void ResizeShell(float factor){
  ContextMenuStrip MakeMenu(){
  var menu=new ContextMenuStrip();IRMenu(menu);
  var transfers=new ToolStripMenuItem("Save transfer");menu.Items.Add(transfers);
+#if PORTABLE
+ menu.Items.Add("Pi sync",null,delegate{OpenPi();});
+#endif
  menu.Items.Add("Friends",null,delegate{OpenFriends();});
  transfers.DropDownItems.Add("Send save",null,delegate{Handoff(true);});
  transfers.DropDownItems.Add("Receive save",null,delegate{Handoff(false);});

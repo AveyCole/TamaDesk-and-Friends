@@ -30,6 +30,7 @@ public class Library extends Activity {
  if(!configuring)ui.split(actions,ui.choice("Local IR",Pastel.mint,()->new Pastel(this).menu("Local infrared","Connection V3",new String[]{"Open Connection V3 and tap its menu","Choose Local infrared on both devices","Use the same Wi-Fi or paired Bluetooth"},(d,i)->{})),-2);
  if(!configuring)ui.split(actions,ui.choice("Friends",Pastel.lilac,()->Friends.open(this)),-2);
  importButton=new Button(this);ui.pill(importButton,Pastel.lilac,15);importButton.setText("＋  Import");importButton.setOnClickListener(v->pick());ui.split(actions,importButton,-2);
+ if(!configuring)ui.add(list,ui.choice("Pi sync   •   Link devices and saves",Pastel.pink,()->{if(!busy)new PiSync(this);}),-2,6);
  String[][] bounds=new String[10][];
  try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("layout.csv")))){for(int k=0;k<10;k++)bounds[k]=r.readLine().split(",");}catch(IOException e){throw new IllegalStateException(e);}
  LinearLayout grid=null;

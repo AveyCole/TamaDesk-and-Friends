@@ -13,7 +13,7 @@ def alias(uid):
     h=hashlib.sha256(('pet-name/'+uid).encode()).digest()
     return ('Sunny','Cozy','Lucky','Happy','Tiny','Merry','Mint','Peach','Soft','Blue','Pink','Honey','Star','Lemon','Berry','Sweet')[h[0]%16]+' '+''.join(('mo','mi','ki','ta','pi','na','chi','po','ku','lo','ru','fu','me','ya','ko','su')[n%16] for n in h[1:4]).capitalize()
 
-def create(path,private='http://127.0.0.1:31835/v1',room='http://127.0.0.1:31837/',guest_keys=None):
+def create(path,private='http://127.0.0.1:31835/v1',room='http://127.0.0.1:31837/',guest_keys=None,resolve=None):
     db=sqlite3.connect(path)
     db.execute('CREATE TABLE IF NOT EXISTS names(uid TEXT PRIMARY KEY, label TEXT NOT NULL)')
     typing_until={}
@@ -88,7 +88,10 @@ def create(path,private='http://127.0.0.1:31835/v1',room='http://127.0.0.1:31837
         if color is not None and (type(color)!=int or not 0<=color<6):raise web.HTTPBadRequest()
         public=data.get('to')=='plaza'
         uid='%012d'%(int(hashlib.sha256(token[7:].encode()).hexdigest()[:14],16)%10**12)
+        original=uid
+        if resolve:uid=resolve(token[7:])
         label=clean(data.pop('name','')) or alias(uid)
+        if uid!=original:label=lookup(uid)
         if data.get('op')=='send':
             body=data.get('text','').strip()
             if not body: return web.json_response({'error':'Write a message first.'})
@@ -118,6 +121,7 @@ def create(path,private='http://127.0.0.1:31835/v1',room='http://127.0.0.1:31837
             result['typing']=(any(who!=uid and dest=='plaza' for who,dest in typing_until)
                               if public else (target,uid) in typing_until)
         result['name']=label
+        result['linked']=uid!=original
         for friend in result['friends']:
             fid=friend['id']
             friend['name']='Tama Plaza' if fid=='plaza' else lookup(fid)

@@ -42,7 +42,7 @@ final class Friends {
   return k;
  }
  static String id(String k){return String.format(Locale.US,"%012d",Long.parseLong(ByteString.encodeUtf8(k).sha256().hex().substring(0,14),16)%1000000000000L);}
- String displayName,friendName="Tama friend";
+ String activeCode; String displayName,friendName="Tama friend";
  void editName(){
   EditText e=new EditText(a);e.setHint("Your display name");e.setText(displayName);e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(16)});
   new Pastel(a).show("Chat name","Up to 16 characters",new String[]{"Save name"},null,-1,e,(dialog,i)->{
@@ -149,8 +149,8 @@ final class Friends {
   Pastel theme=new Pastel(a);displayName=a.getSharedPreferences("tamalink",0).getString("name","");
   head=theme.header("Friends","");panel.addView(head);((LinearLayout.LayoutParams)head.getLayoutParams()).bottomMargin=dp(10);
   LinearLayout words=(LinearLayout)head.getChildAt(1);nameLabel=theme.text(displayName.isEmpty()?"Set chat name":displayName+"   •   Edit",14,Pastel.rose);words.addView(nameLabel);
-  head.setOnClickListener(v->new Pastel(a).menu("Friends","Your preferences",new String[]{"Edit chat name","Bubble size","Chat alerts","Bubble color","Change server"},(d,i)->{if(i==4){dialog.dismiss();settings(a);return;}if(i==0)editName();else if(i==1)sizeMenu();else if(i==2)alertsMenu();else colorMenu();}));String mine=id(secret);
-  copyCode=row(panel,"Copy my friend code",pink,()->{((ClipboardManager)a.getSystemService("clipboard")).setPrimaryClip(ClipData.newPlainText("Friend code",mine));});
+  head.setOnClickListener(v->new Pastel(a).menu("Friends","Your preferences",new String[]{"Edit chat name","Bubble size","Chat alerts","Bubble color","Change server"},(d,i)->{if(i==4){dialog.dismiss();settings(a);return;}if(i==0)editName();else if(i==1)sizeMenu();else if(i==2)alertsMenu();else colorMenu();}));activeCode=id(secret);
+  copyCode=row(panel,"Copy my friend code",pink,()->{((ClipboardManager)a.getSystemService("clipboard")).setPrimaryClip(ClipData.newPlainText("Friend code",activeCode));});
   compact=theme.box(false);compact.setBackground(theme.shape(pink,18));theme.add(panel,compact,48,0);
   TextView prev=theme.choice("‹",pink,()->choose(""));prev.setTextSize(23);prev.setContentDescription("Back to friends");compact.addView(prev,dp(48),-1);
   topic=theme.text("",16,purple);topic.setGravity(17);compact.addView(topic,new LinearLayout.LayoutParams(0,-1,1));
@@ -239,6 +239,7 @@ final class Friends {
  }
  int guestColor(int i){return i>=0&&i<guestColors.length?guestColors[i]:pink;}
  void render(JSONObject j){
+  activeCode=j.optString("id",activeCode);if(j.optBoolean("linked"))nameLabel.setText(j.optString("name")+"   •   Linked");
   cues(j);layoutChat();if(selected.isEmpty()){notice("Your friends");if(displayName.isEmpty())nameLabel.setText(j.optString("name","Set chat name")+"   •   Edit");}
   if(j.optBoolean("ready")&&game!=null&&!selected.isEmpty()){pair();return;}
   if(j.toString().equals(last))return;

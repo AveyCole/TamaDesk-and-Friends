@@ -1,6 +1,6 @@
 # TamaLink Pi · hardware preview
 
-[Illustrated setup and player instructions](https://aveycole.github.io/TamaDesk-and-Friends/host.html) · [Downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/link-v1)
+[Illustrated setup and player instructions](https://aveycole.github.io/TamaDesk-and-Friends/host.html) · [Downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
 
 The downloadable image is intended for a dedicated Raspberry Pi 3B+, 4 or 5. The owner wizard runs on Windows x64 with .NET Framework and OpenSSH Client. Each invited app can have its own display name, contacts and identity. The guest list controls the whole Plaza. Direct messages require a separately accepted friend request. Pair Connection V3 only. Internet latency may affect IR games. Internet save sync is outside this release.
 

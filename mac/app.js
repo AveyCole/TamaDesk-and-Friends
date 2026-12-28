@@ -220,6 +220,7 @@ function friends(){
  },'lav').id='alertToggle';
  let grid=el(a,'div','','fill');grid.style.cssText='display:grid;grid-template-columns:220px 1fr;gap:12px';
  let left=el(grid,'div','','col fill'),right=el(grid,'div','','col fill');
+ btn(left,"Pi sync",()=>{if(!request&&!waitingIR)piPanel()});
  let people=el(left,'div','','scroll fill');people.id='people';
  const shades=['Rose','Peach','Lemon','Mint','Sky','Lilac'];
  let shade=btn(left,'',()=>{bubbleColor=(bubbleColor+1)%6;localStorage.bubbleColor=bubbleColor;showShade()});
@@ -292,3 +293,79 @@ function reply(_,data){
 setInterval(()=>sync(),3000);post('L')
 
 watch();
+let piPending=null;
+function piPanel(){
+ room='';queued=null;
+ const page=header('Pi sync','Manual saves and shared profiles');
+ const info=el(page,'div','Checking your Pi…');info.id='piInfo';
+ const actions=el(page,'div','','row');actions.id='piActions';
+ const body=el(page,'div','','col fill scroll');body.id='piBody';
+ const note=el(page,'footer','Choose a device to use as your primary profile.');note.id='piNote';
+ btn(page,'Back to Friends',()=>{if(!piPending)friends()},'pink');
+ piCall({action:'status'},status=>{
+  info.textContent=(status.linked?'Linked profile ':'Primary profile ')+status.profile+'   •   Device '+status.device;
+  myCode=status.profile;
+  if(!status.linked){
+   btn(actions,'Make link code',()=>piCall({action:'offer'},r=>piDone('Private link code   '+r.pin+'   •   One use in 5 minutes')));
+   const code=field(actions,'Link code',14);
+   btn(actions,'Link',()=>piConfirm('Use the primary device’s chat and Pi saves?',()=>piCall({action:'join',pin:code.value.replace(/[- ]/g,'')},piPanel)));
+  }
+  btn(actions,status.linked?'Leave profile':'Unlink all',()=>piConfirm('Return linked devices to separate profiles?',()=>piCall({action:'unlink'},piPanel)),'pink');
+  el(body,'h3','Choose a pet');
+  const grid=el(body,'div','','grid');
+  models.forEach((title,i)=>{
+   if((bits&(1<<i))===0)return;
+   btn(grid,(i>0&&i<4?'ON ':i>=4&&i<10?'Meets ':'')+title,()=>{
+    if(piPending)return;
+    body.replaceChildren();el(body,'h3',title);
+    for(const [name,op] of [['Save to Pi','push'],['Resume from Pi','pull'],['Previous Pi save','previous']])
+     btn(body,name,()=>piInspect(i,op),op==='push'?'pink':'lav');
+    btn(body,'All pets',()=>{if(!piPending)piPanel()});
+   });
+  });
+  if(!bits)piDone('Import a supported ROM in the library first.');
+ });
+}
+function piConfirm(label,fn){
+ if(piPending)return;
+ const box=$('piNote');box.textContent=label+' ';
+ btn(box,'Continue',()=>{piDone('Checking…');fn()},'pink');
+ btn(box,'Cancel',()=>piDone('Nothing changed.'));
+}
+function piDone(msg){piPending=null;if($('piNote'))$('piNote').textContent=msg}
+function piError(msg){piDone(msg)}
+function piCall(data,cb){
+ if(piPending)return;
+ piPending=cb;$('piNote').textContent='Checking your Pi…';
+ post('Y'+JSON.stringify(data))
+}
+function piReply(_,encoded){
+ const cb=piPending;piPending=null;
+ if(!cb||!$('piNote'))return;
+ try{
+  if(!encoded)throw Error('Check the Pi connection and server version.');
+  const raw=atob(encoded),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+  const data=JSON.parse(new TextDecoder().decode(bytes));
+  if(data.error)throw Error(data.error);
+  piDone('Choose an action.');cb(data)
+ }catch(e){piError(e.message)}
+}
+function piInspect(model,action){
+ const slot=model===0?9:model<10?model-1:model;
+ piCall({action:'inspect',slot},h=>{
+  const push=action==='push';
+  if(!push&&h.rev<(action==='previous'?2:1)){piDone('No matching Pi save.');return}
+  const current=h.rev?'Pi v'+h.rev+(h.other?' from another device':'')+' • '+new Date(h.stamp*1000).toLocaleString():'Empty Pi slot';
+  piConfirm(current+'. '+(push?'Save this pet?':'Back up and replace local save?'),()=>{
+   const body={action,slot,profile:h.profile,rev:h.rev};
+   if(push){piPending=data=>piCall({...body,data},r=>piDone('Saved version '+r.rev));post('G'+model)}
+   else piCall(body,r=>{piPending=true;post('V'+model+','+r.data)})
+  });
+ })
+}
+function piLocal(i,data){
+ const cb=piPending;piPending=null;
+ if(!data||!cb){piDone('Play and save this pet first.');return}
+ cb(data)
+}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using System.Linq;
@@ -22,7 +22,7 @@ partial class Pocket {
   });
  }
 }
-sealed class Friends:Form {
+sealed partial class Friends:Form {
  static readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TamaDeskLocal-Link");
  static readonly string keyFile=Path.Combine(home,"identity.dat"),serverFile=Path.Combine(home,"server.txt");
  static string secret,myCode;
@@ -55,7 +55,7 @@ sealed class Friends:Form {
  int missedUpdates,bubbleColor=3;
  static readonly Color[] GuestColors={Color.FromArgb(0xff,0xca,0xde),Color.FromArgb(0xff,0xd5,0xb0),Color.FromArgb(0xff,0xed,0x99),Color.FromArgb(0xac,0xec,0xd6),Color.FromArgb(0xb8,0xe1,0xff),Color.FromArgb(0xdd,0xcb,0xff)};
  public class Note {public int? color{get;set;}public bool mine{get;set;}public string text{get;set;}}
- public class Reply {public bool typing{get;set;}public string name{get;set;}public string id{get;set;}public string error{get;set;}public Contact[] friends{get;set;}public Note[] messages{get;set;}public bool ready{get;set;}}
+ public class Reply {public bool linked{get;set;}public bool typing{get;set;}public string name{get;set;}public string id{get;set;}public string error{get;set;}public Contact[] friends{get;set;}public Note[] messages{get;set;}public bool ready{get;set;}}
  readonly Action<TcpClient> accept;
  readonly Color ink=Color.FromArgb(52,49,95),pink=Color.FromArgb(255,221,234),mint=Color.FromArgb(203,246,237),cream=Color.FromArgb(255,252,243),lilac=Color.FromArgb(236,231,255);
  HttpClient http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(12)};
@@ -120,6 +120,7 @@ sealed class Friends:Form {
   }
  }
  readonly System.Windows.Forms.Timer refresh=new System.Windows.Forms.Timer{Interval=3000};
+ Button copyProfile;string profileCode;
  TextBox host,code,input,nick;string nickname="";Label status,heading;Button profile,addFriend;Panel settings,adding;ListBox list;Conversation chat;
  DateTime edited=DateTime.MinValue;bool typing,queueSend;string queuedRoom,queuedText;
  readonly System.Media.SoundPlayer dots=new System.Media.SoundPlayer(typeof(Friends).Assembly.GetManifestResourceStream("typingdots.wav"));
@@ -251,13 +252,14 @@ sealed class Friends:Form {
    try{File.WriteAllText(colorFile,next.ToString());bubbleColor=next;tint.BackColor=GuestColors[next];tint.Text="Bubble color   •   "+names[next];}
    catch(IOException){status.Text="Could not save color";}
   });settings.Controls.Add(tint);
-  settings.Controls.Add(Btn("Done",154,166,110,cream,delegate{settings.Hide();}));
+  settings.Controls.Add(Btn("Link devices",16,166,220,mint,delegate{Pi(this,-1,null,null);settings.Hide();Run("sync");}));
+  settings.Controls.Add(Btn("Done",266,166,135,cream,delegate{settings.Hide();}));
   addFriend=Btn("+   Add a friend",24,88,234,mint,delegate{settings.Hide();adding.Visible=!adding.Visible;adding.BringToFront();if(adding.Visible)code.Focus();});
   adding.Controls.Add(Add(new Label{Text="Enter a friend code",TextAlign=ContentAlignment.MiddleLeft},15,8,215,24,lilac,0));
   adding.Controls.Add(Btn("×",262,5,42,cream,delegate{adding.Hide();code.Clear();}));
   code=Box(15,43,192,20);adding.Controls.Add(code.Parent);
   adding.Controls.Add(Btn("Add",213,43,90,pink,delegate{Run("add");}));
-  adding.Controls.Add(Btn("Copy my code    "+Pretty(myCode),15,93,288,cream,delegate{try{Clipboard.SetText(Pretty(myCode));status.Text="Friend code copied";}catch{status.Text="Clipboard unavailable";}}));
+  adding.Controls.Add(copyProfile=Btn("Copy my code    "+Pretty(myCode),15,93,288,cream,delegate{try{Clipboard.SetText(Pretty(profileCode??myCode));status.Text="Friend code copied";}catch{status.Text="Clipboard unavailable";}}));
   list=Add(new ListBox{BorderStyle=BorderStyle.None,IntegralHeight=false,Font=new Font("Segoe UI",9,FontStyle.Bold)},24,134,234,271,lilac,10);
   list.DrawMode=DrawMode.OwnerDrawFixed;list.ItemHeight=35;
   list.DrawItem+=delegate(object o,DrawItemEventArgs e){
@@ -338,7 +340,8 @@ sealed class Friends:Form {
    }
    if(IsDisposed)return;
    missedUpdates=0;if(r.error!=null){status.Text=r.error;return;}
-   if(r.id!=myCode||r.friends==null)throw new IOException("Server identity mismatch");
+   if((r.id!=myCode&&!r.linked)||r.friends==null||String.IsNullOrEmpty(r.id)||r.id.Length!=12)throw new IOException("Server identity mismatch");
+   profileCode=r.id;copyProfile.Text="Copy my code    "+Pretty(r.id);if(r.linked)profile.Text=r.name+"   •   Linked";
    if(!File.Exists(serverFile)||File.ReadAllText(serverFile)!=address)File.WriteAllText(serverFile,address);
    if(mode>0&&listenerClient==null)RestartAlerts();
    if(op=="send"&&input.Text==draft)input.Clear();

@@ -92,21 +92,22 @@ static void noRedirect(Obj self,Obj cmd,Obj sessionRef,Obj task,Obj response,Obj
 static void reply(void*p){sendData(p,"reply",0);if(p)M(p,"release");}
 static void watchReply(void*p){sendData(p,"watchReply",0);if(p)M(p,"release");}
 static void network(const char *p){
- int watch=*p=='W';
+ int watch=*p=='W',syncing=*p=='Y';
  if(!*hostName){if(watch)watchReply(NULL);else reply(NULL);return;}
- Obj url=A(cls("NSURL"),"URLWithString:",STR(urlText));
+ char syncURL[160];snprintf(syncURL,sizeof syncURL,"https://%s/profile",hostName);
+ Obj url=A(cls("NSURL"),"URLWithString:",STR(syncing?syncURL:urlText));
  Obj req=A(cls("NSMutableURLRequest"),"requestWithURL:",url);
  A(req,"setHTTPMethod:",STR("POST"));A(req,"setHTTPBody:",blob((char*)p+1,strlen(p)-1));
  B(req,"setValue:forHTTPHeaderField:",STR("application/json"),STR("Content-Type"));
  B(req,"setValue:forHTTPHeaderField:",STR(token),STR("Authorization"));
- ((void(*)(Obj,Obj,double))msg)(req,sel("setTimeoutInterval:"),watch?35.0:12.0);
+ ((void(*)(Obj,Obj,double))msg)(req,sel("setTimeoutInterval:"),syncing?90.0:watch?35.0:12.0);
  Obj task=B(session,"dataTaskWithRequest:completionHandler:",req,^(Obj data,Obj response,Obj error){
   long status=(long)M(response,"statusCode");
   if(status==403&&!watch){
    char *e="{\"error\":\"Copy your friend code and ask the host to add it.\"}";
    data=blob(e,strlen(e));
   }else if(status!=200||error)data=NULL;
-  if(watch)watchReply(M(data,"retain"));else reply(M(data,"retain"));
+  if(syncing)sendData(data,"piReply",0);else if(watch)watchReply(M(data,"retain"));else reply(M(data,"retain"));
  });
  M(task,"resume");
 }
@@ -138,12 +139,33 @@ static void askAlerts(void){
  if(!block.isa){js("permissionDenied()");return;}
  B(center,"requestAuthorizationWithOptions:completionHandler:",6,&block);
 }
+static int validPi(int i,Obj data){
+ const unsigned char *p=M(data,"bytes");size_t n=(size_t)M(data,"length");
+ if(!p||n<12)return 0;
+ if(!i)return n==3088&&!memcmp(p,"3VS1",4)&&p[1789]<7&&p[2933]<4&&p[2958]<=64&&p[2959]<=64&&p[2956]<=8&&p[2953]<8;
+ uint32_t h[3];memcpy(h,p,12);
+ if(i>=10)return n==1198&&h[0]==0x50430000+i-10;
+ if(n<168876||h[0]!=0x54313853||h[1]!=1||h[2]!=2776)return 0;
+ size_t total=168876;
+ for(int k=166828;k<168876;k++){if(p[k]>1)return 0;total+=p[k]*4096;}
+ return total==n;
+}
 static void command(Obj self,Obj cmd,Obj controller,Obj message){
  Obj body=M(message,"body");
  if(!A(body,"isKindOfClass:",cls("NSString")))return;
  const char *s=UTF(body);if(!s||!*s)return;
  int n=atoi(s+1);
  switch(s[0]){
+ case 'Y':if(!live&&*hostName&&strlen(s)<12582912)network(s);else js("piReply(0,'')");break;
+ case 'G':case 'V':{
+  if(live||n<0||n>=20||!rom(n)){js("piError('Close the pet and import the matching ROM first.')");break;}
+  char path[1200],bak[1240];snprintf(path,sizeof path,"%s/model%d.sav",root,n);snprintf(bak,sizeof bak,"%s.before-pi",path);
+  Obj old=A(cls("NSData"),"dataWithContentsOfFile:",STR(path));
+  if(*s=='G'){sendData(validPi(n,old)?old:NULL,"piLocal",n);break;}
+  const char *src=strchr(s,',');if(!src)break;
+  Obj data=B(M(cls("NSData"),"alloc"),"initWithBase64EncodedString:options:",STR(src+1),0);
+  int ok=validPi(n,data)&&(!access(path,F_OK)?old&&B(old,"writeToFile:atomically:",STR(bak),1):1)&&B(data,"writeToFile:atomically:",STR(path),1);
+  M(data,"release");js(ok?"piDone('Open the pet to resume.')":"piError('Could not validate or save this pet.')");break;}
  case 'L':{int bits=0;for(int i=0;i<20;i++)if(rom(i))bits|=1<<i;char line[64];snprintf(line,64,"library(%d)",bits);js(line);break;}
  case 'O':{
   Obj panel=M(cls("NSOpenPanel"),"openPanel");

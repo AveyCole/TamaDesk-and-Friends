@@ -58,6 +58,7 @@ class Classic:Form {
  menu.Items.Add("Minimize",null,delegate{WindowState=FormWindowState.Minimized;});
  menu.Items.Add("Close",null,delegate{Close();});
 #if PORTABLE
+ menu.Items.Add("Pi sync",null,delegate{timer.Stop();try{Store();Friends.Pi(this,10+id,path,data=>{if(classic_state(data,data.Length,1)==0)throw new InvalidDataException();});}finally{last=time.ElapsedMilliseconds;timer.Start();}});
  foreach(bool sending in new[]{true,false}){bool send=sending;menu.Items.Add(send?"Send save":"Receive save",null,delegate{
  timer.Stop();try{Store();pause=PetWire.Run(this,10+id,send,path,data=>{if(classic_state(data,data.Length,1)==0)throw new InvalidDataException();},pause);}finally{timer.Start();}
  });}

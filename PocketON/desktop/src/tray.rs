@@ -1,4 +1,4 @@
-//! The egg icon in the notification area (the tray, next to the clock)
+//! The Mametchi icon in the notification area (the tray, next to the clock)
 //! while the toy is on the desktop: click to show or hide the toy,
 //! right-click for a small menu. Messages arrive at the main window as
 //! WM_TRAY.

@@ -11,7 +11,7 @@ Skip the image. Back up first. On Raspberry Pi OS Bookworm or newer, open Termin
 ```sh
 sudo apt update
 sudo apt install -y python3-aiohttp curl unzip
-curl -fL https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Server.zip -o TamaLink-Server.zip
+curl -fL https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaLink-Server.zip -o TamaLink-Server.zip
 unzip TamaLink-Server.zip -d TamaLink-Server
 cd TamaLink-Server
 sudo bash pi/install.sh
@@ -63,6 +63,14 @@ On that same PC open Friends, enter http://127.0.0.1:8443 and connect. Stop the 
 5. For friends outside your Wi-Fi use a shared private VPN with the same DNS name pointing at the server's VPN address and allow 8443 through that interface. No public port forwarding is needed. The host must stay running.
 
 Restart after changing invites or renewing certificates. Keep the entire .tamadesk-server folder under your home directory private. Stop the server before backing it up. Plaza posts are in memory and disappear on restart. The server can read messages and receives client credentials. Connect only to a server you trust. This is experimental software for small trusted groups.
+
+## Upgrading an existing server
+
+The v1.1.0 server adds [optional shared profiles and manual saves](https://aveycole.github.io/TamaDesk-and-Friends/host.html#sync). Only invite people you trust. The server can read messages and saves. Keep temporary linking codes private.
+
+For a manual installation, download and extract the new server ZIP. Skip the fresh installer. Stop the tamalink service (this clears the public room). Back up /opt/tamalink, /var/lib/tamalink and /etc/tamalink privately. Install friends.py, names.py, plaza.py, profiles.py and run.py from the new ZIP into /opt/tamalink with mode 0644. Start the tamalink service and check its status.
+
+The dedicated Pi image restricts remote shell access. With the Pi off, back up the entire card and use a Linux computer to mount its root partition. Update only the five Python files above in that partition’s opt/tamalink directory with mode 0644. Preserve the configuration, owner files and data. Safely unmount the card before booting. Flash the new image only on a fresh card.
 
 ## Troubleshooting
 

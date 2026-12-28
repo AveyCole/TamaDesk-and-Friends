@@ -1,5 +1,9 @@
 # TamaDesk and Friends
 
+**[Download TamaDesk 1.1.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
+
+Meets opens in English by default on Windows. Click the language next to Meets to switch to Japanese. The six English versions require matching firmware and have separate saves. Fantasy uses `MeetsFantasyEnglish.bin`.
+
 **[Get the Pi image and join a household](https://aveycole.github.io/TamaDesk-and-Friends/host.html)**
 
 **[Choose your system and download](https://aveycole.github.io/TamaDesk-and-Friends/)** · [Shell gallery](https://aveycole.github.io/TamaDesk-and-Friends/#shells) · [All releases](https://github.com/AveyCole/TamaDesk-and-Friends/releases)
@@ -28,7 +32,7 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 
 | Download | Getting started |
 | --- | --- |
-| TamaDesk-Windows.zip | Extract everything together and open TamaDesk.exe. A partial ZIP is fine, even just ConnectionV3EN.bin. Put the named BIN files at the ZIP root. The launcher remembers one archive, so add new files to that ZIP later. |
+| TamaDesk.exe | Open the single EXE and select your own firmware ZIP. A partial ZIP is fine, even just ConnectionV3EN.bin. Put the named BIN files at the ZIP root. The launcher remembers one archive, so add new files to that ZIP later. |
 | TamaDroid.apk | Install on Android and import a BIN or ZIP from the library. This community build uses its own signing key. A previous install with a different key cannot update in place. |
 | TamaDesk-Apple-Silicon.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import your BIN files. The build is ad hoc signed and has no Apple notarization. |
 | WiiTama.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
@@ -36,7 +40,7 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 
 For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. The console list includes additional variants beyond the desktop library. Classic support is experimental.
 
-Local play needs no server. For optional internet play use the [TamaLink setup guide and Link downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html). One Raspberry Pi can host Windows, Android, Wii, 3DS and Apple Silicon clients. Each installation has its own friend code and save data. The original v1.0.0 Android, Apple Silicon and console downloads remain local-only.
+Local play needs no server. For optional internet play use the [TamaLink setup guide and Link downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html). One Raspberry Pi can host Windows, Android, Wii, 3DS and Apple Silicon clients. Keep separate profiles or [link your own devices](https://aveycole.github.io/TamaDesk-and-Friends/host.html#sync). Use Save to Pi and Resume from Pi manually. The original v1.0.0 Android, Apple Silicon and console downloads remain local-only.
 
 ## Source
 

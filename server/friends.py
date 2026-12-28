@@ -4,7 +4,7 @@ from aiohttp import web,WSMsgType
 from collections import defaultdict
 def code(secret):
     return '%012d'%(int(hashlib.sha256(secret.encode()).hexdigest()[:14],16)%10**12)
-def create(path):
+def create(path,resolve=None):
     db=sqlite3.connect(path)
     db.executescript("""
     PRAGMA journal_mode=WAL;
@@ -25,6 +25,12 @@ def create(path):
         token=r.headers.get('Authorization','')
         if not re.fullmatch('Bearer [0-9a-f]{64}',token):raise web.HTTPUnauthorized()
         token=token[7:];uid=code(token)
+        if resolve:
+            uid=resolve(token)
+            limit('all',6000);limit(code(token),100)
+            now=int(time.time())
+            with db: db.execute('UPDATE users SET seen=? WHERE id=? AND seen<?',(now,uid,now-10))
+            return uid
         proof=hashlib.sha256(('account/'+token).encode()).hexdigest()
         limit('all',6000);limit(uid,100)
         now=int(time.time())

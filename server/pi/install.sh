@@ -13,7 +13,7 @@ for port in [31835,31837,31838]:
 PY
 useradd -r -s /usr/sbin/nologin -d /var/lib/tamalink tamalink
 install -d /opt/tamalink /etc/tamalink
-install -m644 friends.py names.py plaza.py run.py /opt/tamalink/
+install -m644 friends.py names.py plaza.py profiles.py run.py /opt/tamalink/
 install -m644 pi/tamalink.service /etc/systemd/system/
 install -m640 -g tamalink /dev/null /etc/tamalink/invites
 systemctl daemon-reload

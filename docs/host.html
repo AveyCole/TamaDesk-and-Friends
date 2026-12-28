@@ -48,8 +48,8 @@ small{font-size:14px;color:var(--muted)}
 <h3>Download these three files</h3>
 <ol>
 <li><a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> writes the card. Install it on your PC.</li>
-<li><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Pi-arm64.img.xz">TamaLink Pi image · 697 MiB</a> includes the system and server. Leave it compressed. <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Pi-arm64.img.xz.sha256">Checksum</a></li>
-<li><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Setup.exe">TamaLink Setup for Windows</a> connects your Pi and manages your guests. Keep this app on your PC.</li>
+<li><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaLink-Pi-arm64.img.xz">TamaLink Pi image · 697 MiB</a> includes the system and server. Leave it compressed. <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaLink-Pi-arm64.img.xz.sha256">Checksum</a></li>
+<li><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaLink-Setup.exe">TamaLink Setup for Windows</a> connects your Pi and manages your guests. Keep this app on your PC.</li>
 </ol>
 <small>Hardware preview · ARM server tested under emulation. First boot and public play still need testing on a physical Pi. Setup is unsigned. Use only the project release.</small>
 <div class="end"><a href="#join">I already have a server link</a><a class="go" href="#flash">Write the card →</a></div>
@@ -96,27 +96,33 @@ small{font-size:14px;color:var(--muted)}
 <div class="step"><a href="#windows">Windows</a><a href="#android">Android</a><a href="#wii">Wii</a><a href="#ds">3DS</a><a href="#mac">Mac</a></div>
 <div id="windows">
 <h3>Windows · TamaDesk</h3>
-<p><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.0.0/TamaDesk-Windows.zip">Download TamaDesk for Windows</a>. The standard Windows release already includes Friends.</p>
-<ol><li>Extract the folder and open TamaDesk. Open <b>Friends → Add a friend → Copy my code</b>. Send that code to your host.</li><li>After they approve it, open <b>My profile</b> or your name, paste the server address and click <b>Connect</b>. A connected Windows profile stays linked to its first server.</li></ol>
+<p><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDesk.exe">Download TamaDesk for Windows</a>. The standard Windows release already includes Friends.</p>
+<ol><li>Open TamaDesk.exe. Open <b>Friends → Add a friend → Copy my code</b>. Send that code to your host.</li><li>After they approve it, open <b>My profile</b> or your name, paste the server address and click <b>Connect</b>. A connected Windows profile stays linked to its first server.</li></ol>
 </div>
 <div id="android"><h3>Android · TamaDroid Link</h3>
-<p><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaDroid-Link.apk">Download the Link APK</a>. This installs separately from TamaDroid Local. Your existing saves stay in that app.</p>
+<p><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDroid-Link.apk">Download the Link APK</a>. This installs separately from TamaDroid Local. Your existing saves stay in that app.</p>
 <ol><li>Install the APK, then open <b>Friends</b> in the library. Paste the address and select <b>Join server</b>.</li><li>Tap <b>Copy my friend code</b> and send it to your host. Once added, reopen Friends. To switch servers or go back to local play, tap the Friends header and choose <b>Change server</b>.</li></ol></div>
 <div id="wii"><h3>Wii · WiiTama Link</h3>
-<p>Download <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/WiiTama-Link.zip">the Wii Link ZIP</a> and <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Setup.exe">TamaLink Setup for Windows</a>. Back up the console card first.</p>
+<p>Download <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/WiiTama-Link.zip">the Wii Link ZIP</a> and <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaLink-Setup.exe">TamaLink Setup for Windows</a>. Back up the console card first.</p>
 <ol><li>Extract the ZIP. Copy <b>apps</b> to the top of the SD card. Merge folders, keeping existing saves. Put your own supported BIN files in <b>apps/PocketTama</b>.</li>
 <li>Open Setup on the PC and choose <b>Set up a Wii or 3DS card</b>. Paste the host address. Pick the drive ending in <b>PocketTama</b>. Choose <b>Set server and show my friend code</b>. Give the number to your host. Keep the files on the card private.</li>
 <li>Safely eject. Launch WiiTama in the Homebrew Channel. Press −. Choose <b>TamaLink → Friends and chat</b>. Use left and right on the TamaLink screen to set your time zone if the UTC clock is wrong.</li></ol></div><div id="ds"><h3>Nintendo 3DS · TamaDS Link</h3>
-<p>Download <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaDS-Link.zip">the 3DS Link ZIP</a> and <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaLink-Setup.exe">TamaLink Setup for Windows</a>. Back up the console card first.</p>
+<p>Download <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDS-Link.zip">the 3DS Link ZIP</a> and <a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaLink-Setup.exe">TamaLink Setup for Windows</a>. Back up the console card first.</p>
 <ol><li>Extract the ZIP. Copy <b>3ds and cias</b> to the top of the SD card. Merge folders, keeping existing saves. Put your own supported BIN files in <b>3ds/PocketV3</b>.</li>
 <li>Open Setup on the PC and choose <b>Set up a Wii or 3DS card</b>. Paste the host address. Pick the drive ending in <b>PocketV3</b>. Choose <b>Set server and show my friend code</b>. Give the number to your host. Keep the files on the card private.</li>
 <li>Safely eject. Run the 3DSX from Homebrew Launcher or install the CIA with your homebrew installer. Press Start. Choose <b>TamaLink → Friends and chat</b>. </li></ol></div>
 <div id="mac"><h3>Mac · Apple Silicon</h3>
-<p><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/link-v1/TamaDesk-Mac-Link.zip">Download TamaDesk Link for Mac</a>. This is an experimental ARM64 app with an ad hoc signature and no Apple notarization.</p>
+<p><a href="https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.1.0/TamaDesk-Mac-Link.zip">Download TamaDesk Link for Mac</a>. This is an experimental ARM64 app with an ad hoc signature and no Apple notarization.</p>
 <ol><li>Extract it and move TamaDesk to Applications. Open <b>Friends</b>, paste the address and choose <b>Connect</b>.</li><li>Select <b>Copy my friend code</b> and send it to your host. To change servers, quit and reopen the app.</li></ol></div>
 <h3>Once your host adds you</h3>
 <p>Open Tama Plaza to chat with everyone. For one-to-one chat, add a friend using their code and have them accept. For V3 play, load your own Connection V3 firmware on both devices, select each other in Friends, invite on one and join on the other. Use the toy’s connection menu once paired. On Mac, start the invitation from Friends after importing V3.</p>
-<p class="box">Each device has its own profile and saves. Joining a server does not copy your pet. Use Send and Receive on the same Wi-Fi for supported save transfers. No firmware is included.</p>
+<h3 id="sync">Play on another device</h3>
+<p>Sharing a profile is optional. Use the v1.1.0 server and Link apps. If you already run a Pi, read the <a href="https://github.com/AveyCole/TamaDesk-and-Friends/tree/main/server#upgrading-an-existing-server">upgrade steps</a> first. Writing an image erases the card.</p>
+<ol><li>Have your host approve each device separately. Connect both to the same server. Choose the device whose name, friend list and conversations you want to use.</li>
+<li>On Windows, open <b>Friends → My profile → Link devices</b>. On Android, choose <b>Pi sync</b> in the library. On Wii or 3DS, open <b>TamaLink → Pi sync and profile</b>. On Mac, choose <b>Friends → Pi sync</b>.</li>
+<li>Make a link code on the first device and enter it on the second within five minutes. This private code works once and grants access to your profile and Pi saves. Keep separate profiles if you want to play against each other.</li>
+<li>Choose <b>Save to Pi</b> on the device with the pet you want to keep. On the other device, use the same model and language, then choose <b>Resume from Pi</b>. Check the version before confirming. On Windows, right-click the running pet for Pi sync. For ON and Japanese Meets, first right-click the library tile and open the portable version. It has a separate save from the regular Windows version. On Android, close the pet and stop the live widget before transferring.</li></ol>
+<p class="box">Saves only move when you choose. Linking does not combine existing saves or copy firmware. Keep a local backup. The Pi keeps one previous version. Only models with compatible saves on both devices can transfer. English Meets is available on Windows, Wii and 3DS. For local transfers you can still use Send and Receive on the same Wi-Fi.</p>
 </section>
 <div class="faq"><h2>Help</h2>
 <details><summary>Setup can’t find my Pi</summary><p>Use the same home network, avoiding guest Wi-Fi. Try the Pi’s local IP address from the router’s connected devices instead of tamalink.local. Try Ethernet. If OpenSSH Client is missing, install it in Windows Optional features. Use the PC that prepared the card.</p></details>

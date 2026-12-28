@@ -25,7 +25,7 @@ tar -xzf "$cache/ts.tgz" --no-same-owner
 install -m755 tailscale_1.106.6_arm64/tailscale root/usr/bin/
 install -m755 tailscale_1.106.6_arm64/tailscaled root/usr/sbin/
 install -d root/opt/tamalink root/etc/tamalink root/usr/share/doc/tailscale
-install -m644 "$src"/{friends,names,plaza,run}.py "$src/pi"/{control.py,online.sh} root/opt/tamalink/
+install -m644 "$src"/{friends,names,plaza,profiles,run}.py "$src/pi"/{control.py,online.sh} root/opt/tamalink/
 install -m644 "$src/pi"/*.service root/etc/systemd/system/
 install -m644 "$src/pi"/tailscale-LICENSE root/usr/share/doc/tailscale/copyright
 chroot root id tamalink >/dev/null 2>&1 || chroot root useradd -r -s /usr/sbin/nologin -d /var/lib/tamalink tamalink

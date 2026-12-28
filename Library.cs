@@ -1,4 +1,4 @@
-﻿using System.Drawing.Drawing2D;
+using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System;
 using System.Diagnostics;
@@ -17,6 +17,10 @@ partial class Library:Form {
  static string archive="";
  static string[] colors=Read("color");
  static string[] Read(string name){using(var s=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name)))return s.ReadToEnd().Trim().Split('\n');}
+ static string[] english=Read("allModels").Skip(10).Take(6).ToArray();
+ static int[] translations={25,24,23,21,22,20};
+ bool englishMeets;
+ int Version(int n){return englishMeets&&n>=3&&n<=8?translations[n-3]:n;}
  static string[] classics={"P1","P1 JP","P2 JP","Angel","Mothra","Morino","Umino","Genjintch","TamaOtch","Yasashii"};
  static string[] titles={"Wonder Garden","Magic","Fairy","Sweets","Sanrio","Pastel","Magical","Fantasy","Fairy"};
  static void Locate(){
@@ -26,18 +30,24 @@ partial class Library:Form {
  var a=row.Trim().Split(',');string folder=Path.Combine(home,"roms");Directory.CreateDirectory(folder);
  string dest=Path.Combine(folder,a[0]);if(File.Exists(dest))using(var f=File.OpenRead(dest))if(Hash(f)==a[1])return dest;
  Locate();using(var zip=ZipFile.OpenRead(archive)){
- var e=zip.GetEntry(a[0])??zip.Entries.FirstOrDefault(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase));if(e==null||e.Length!=(a[0].StartsWith("ON")||a[0].StartsWith("Meets")?8388608:524288))throw new Exception("Missing "+a[0]);
+ var e=zip.GetEntry(a[0])??zip.Entries.FirstOrDefault(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase));if(e==null){archive="";Locate();using(var replacement=ZipFile.OpenRead(archive)){if(!replacement.Entries.Any(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase)))throw new Exception("Missing "+a[0]);}return LoadCart(row);}if(e.Length!=(a[0].StartsWith("ON")||a[0].StartsWith("Meets")?8388608:524288))throw new Exception("Missing "+a[0]);
  using(var m=new MemoryStream()){using(var f=e.Open())f.CopyTo(m);m.Position=0;if(Hash(m)!=a[1])throw new Exception("Unknown version of "+a[0]);File.WriteAllBytes(dest,m.ToArray());}}
  return dest;}
  static string Hash(Stream s){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(s)).Replace("-","");}
  [STAThread]static void Main(string[] args){
  try{
+ PrepareCores();
  if(args.Length==3&&args[0]=="--model"&&args[2]=="--smoke")home=Path.Combine(Path.GetTempPath(),"TamaSmoke");
  Directory.CreateDirectory(home);string prefs=Path.Combine(home,"archive.txt");if(File.Exists(prefs))archive=File.ReadAllText(prefs);
  if(args.Length==0){Application.EnableVisualStyles();Application.Run(new Library());return;}
  if(args[0]=="--friends"){Application.EnableVisualStyles();Friends.ShowFor(null,null);if(Application.OpenForms.Count>0)Application.Run(Application.OpenForms[0]);return;}
  if(args[0]=="--model"){
  int n=int.Parse(args[1]);
+ if(n>=20&&n<=25){
+  bool available;using(var gate=new Mutex(true,"PocketTamaColor",out available)){
+   if(!available)throw new Exception("Close the other color Tama before starting Meets.");
+   int skin=3+Array.IndexOf(translations,n);string rom=LoadCart(english[n-20]);
+   Application.EnableVisualStyles();Application.Run(new Portable(skin,rom,home,titles[skin]+" • English",n));}return;}
  if(n>=10){Locate();Environment.SetEnvironmentVariable("POCKET_ZIP",archive);Classic.Main(new[]{(n-10).ToString()});return;}
  if(n==9){Environment.SetEnvironmentVariable("POCKET_V3_ROM",LoadCart("ConnectionV3EN.bin,7F4DA8DC89D3843B42B3BA73B9311989332706978AF5367B5EF041C365A1902F"));Pocket.Main(new string[0]);return;}
  bool own;using(var gate=new Mutex(true,"PocketTamaColor",out own)){if(!own)throw new Exception("An ON or Meets window is already open. Use File > Open ROM or close it before changing models.");
@@ -121,6 +131,7 @@ partial class Library {
    Box(g,hot?Hex("EEAE51"):Hex("DAD6E9"),0,2,w,h-2,r);
    if(pressed)g.TranslateTransform(0,2);
    Box(g,hot?Hex("FFDA79"):fill,0,0,w,h-3,r);
+   if(id==-4){LabelAt(g,Text,w/2,(h-3)/2,14,Ink,true);return;}
    if(id==-3){LabelAt(g,"Friends",w/2,(h-3)/2,16,Ink,true);return;}
    if(id<0){
     using(var pen=new Pen(id==-1?Ink:Rose,2.4f)){
@@ -168,11 +179,11 @@ partial class Library {
   Star(g,406,51,Hex("EE83AA"));Star(g,430,76,Hex("F7B634"));
 
   Heading(g,"Tamagotchi ON","English",132,187);
-  Heading(g,"Meets","Japanese",231,106);
+  Heading(g,"Meets","",231,106);
   Heading(g,"Connection","English",390,151);
   Heading(g,"Classic","Experimental",486,114);
   Box(g,Hex("EEE6FC"),36,610,664,33,16);
-  LabelAt(g,"Right-click ON or Meets for portable saves.",368,625,15,Ink,true);
+  LabelAt(g,"Click the Meets language to switch. Right-click a pet for Pi sync.",368,625,15,Ink,true);
   g.Restore(old);
  }
  Point? drag;
@@ -186,10 +197,10 @@ partial class Library {
   button.Click+=delegate{
    if(id==-3)Friends.ShowFor(this,null);else if(id==-1)WindowState=FormWindowState.Minimized;
    else if(id==-2)Close();
-   else Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--model "+id){UseShellExecute=false});
+   else Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--model "+Version(id)){UseShellExecute=false});
   };
 #if PORTABLE
-  if(id>=0&&id<9){var menu=new ContextMenuStrip();menu.Items.Add("Open portable pet",null,delegate{Process.Start(Application.ExecutablePath,"--model "+id+" portable");});TamaMenu.Style(menu,"TamaDesk");button.ContextMenuStrip=menu;}
+  if(id>=0&&id<9){var menu=new ContextMenuStrip();menu.Items.Add("Open portable pet for Pi sync",null,delegate{Process.Start(Application.ExecutablePath,"--model "+Version(id)+" portable");});TamaMenu.Style(menu,"TamaDesk");button.ContextMenuStrip=menu;}
 #endif
   Controls.Add(button);
  }
@@ -201,6 +212,14 @@ partial class Library {
   scale=Math.Min(1f,Math.Min((area.Height-12f)/H,(area.Width-12f)/W));
   ClientSize=new Size((int)(W*scale),(int)(H*scale));
   using(var outline=Round(0,0,Width,Height,32*scale))Region=new Region(outline);
+  string preference=Path.Combine(home,"meets-language.txt");
+  englishMeets=!File.Exists(preference)||File.ReadAllText(preference).Trim()=="EN";
+  var language=new Pick(-4,englishMeets?"English  ↔":"Japanese  ↔",null,Hex("E9E0FF"),scale);
+  language.Bounds=Rectangle.Round(new RectangleF(112*scale,215*scale,124*scale,33*scale));language.BackColor=Cream;
+  language.Click+=delegate{englishMeets=!englishMeets;language.Text=language.AccessibleName=englishMeets?"English  ↔":"Japanese  ↔";language.Invalidate();
+   try{File.WriteAllText(preference,englishMeets?"EN":"JP");}catch(IOException){}
+  };
+  Controls.Add(language);
   Tile(-3,"Friends",461,48,128,36,null,Cream);
   Tile(-1,"Minimize",620,49,32,34,null,Cream);Tile(-2,"Close",662,49,32,34,null,Cream);
   for(int i=0;i<9;i++)Tile(i,titles[i],36+i%3*224,i<3?152:251+(i-3)/3*60,216,54,"Toy"+i,i<3?Hex("CCF4ED"):Hex("EFE8FF"));

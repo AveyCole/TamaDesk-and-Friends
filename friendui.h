@@ -101,6 +101,8 @@ static void ftext(int y,const char*s,int bg){
 static const char *fstr(cJSON *obj,const char *key){
  const char *v=cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(obj,key));return v?v:"";
 }
+static int piTyping;
+static char linkedCode[13];
 static int fkeyboard(int digits){
  int name=digits==2;if(name)digits=0;
  const char *keys=digits?"1234567890":"abcdefghij""klmnopqrst""uvwxyz .!?""1234567890";
@@ -113,7 +115,7 @@ static int fkeyboard(int digits){
 #if defined(GEKKO) || defined(__3DS__)
   if(!name&&!digits){composing(changed);changed=0;if(fbusy&&fdone&&tl.live)return 0;}
 #endif
-  ftext(12,name?"Chat name   /   16 letters":digits?"Add friend   /   12 digits":"Write a message",1);
+  ftext(12,name?"Chat name   /   16 letters":piTyping?"Private link code":digits?"Add friend   /   12 digits":"Write a message",1);
   size_t len=strlen(ftyped);ftext(42,ftyped+(len>22?len-22:0),2);
   for(int i=0;i<last*10;i++){
    int x=24+(i%10)*27,y=74+(i/10)*25,c=keys[i]-32;if(!c)c='_' -32;
@@ -142,8 +144,8 @@ static int fkeyboard(int digits){
    }
   }else
 #endif
-  ftext(75+last*25,name?"Save name":digits?"Add friend":"Send message",pos/10==last?4:2);
-  if(digits){char own[40];snprintf(own,sizeof own,"My code   %s",tl.mine);ftext(161,own,1);}
+  ftext(75+last*25,name?"Save name":piTyping?"Link this device":digits?"Add friend":"Send message",pos/10==last?4:2);
+  if(digits&&!piTyping){char own[40];snprintf(own,sizeof own,"My code   %s",linkedCode[0]?linkedCode:tl.mine);ftext(161,own,1);}
 #if defined(GEKKO) && !defined(CHAT_TEST)
   kbPoll(0);
   ftext(205,usbReady?"B   Delete or back    USB on":kbPending?"B   Back     USB starting...":kbFailed?"B   Back    +   Retry USB":"B   Delete/back    +   USB",-1);
@@ -284,6 +286,7 @@ static int friends_screen(void){
     if(!strcmp(tl.op,"remove")){fsel[0]=ftyped[0]=0;pos=skip=confirm=0;}
     if(!strcmp(tl.op,"send")||!strcmp(tl.op,"add"))ftyped[0]=0;
 #if defined(GEKKO) || defined(__3DS__)
+    snprintf(linkedCode,sizeof linkedCode,"%s",fstr(tl.result,"id"));
     chatUpdate();
 #else
     cJSON_Delete(fdata);fdata=tl.result;
@@ -460,6 +463,7 @@ static int friends_screen(void){
 }
 #include "handoff.h"
 #include "petwire.h"
+#include "pisync.h"
 static int nscreen(void){
  if(paired&&!tl.live)return nearby_screen();
 #ifdef GEKKO
@@ -472,20 +476,21 @@ static int nscreen(void){
    if(!fpump()){nstop();return 0;}
    ftext(80,"Friends   /   Paired",2);ftext(118,pairedName,4);ftext(168,"A   Disconnect     B   Play",-1);
   }else{
-   ftext(36,"Friends and chat",pos==0?4:2);
+   ftext(33,"Friends and chat",pos==0?4:2);
    if(FV3||petSlot()>=0){
-    if(FV3)ftext(64,"Nearby Tamas",pos==1?4:2);
-    ftext(92,"Send save",pos==2?4:2);
-    ftext(120,"Receive save",pos==3?4:2);
+    if(FV3)ftext(59,"Nearby Tamas",pos==1?4:2);
+    ftext(85,"Send save",pos==2?4:2);
+    ftext(111,"Receive save",pos==3?4:2);
    }
+   ftext(137,"Pi sync and profile",pos==4?4:2);
 #ifdef GEKKO
    char zoneLine[64];time_t utc=wiitama_tls_time(NULL);struct tm tm;
    snprintf(zoneLine,sizeof zoneLine,"<  Local UTC%c%02d:%02d  >",wiiZone<0?'-':'+',abs(wiiZone)/60,abs(wiiZone)%60);
-   ftext(150,zoneLine,5);
+   ftext(164,zoneLine,5);
    if(gmtime_r(&utc,&tm))strftime(zoneLine,sizeof zoneLine,"UTC  %Y-%m-%d  %H:%M",&tm);
    else strcpy(zoneLine,"Check Wii clock");
-   ftext(181,zoneError?"Cannot save time zone":zoneLine,-1);
-   ftext(204,"Left / right   Time zone",-1);
+   ftext(188,zoneError?"Cannot save time zone":zoneLine,-1);
+   ftext(210,"Left / right   Time zone",-1);
 #else
    ftext(173,"A   Select      B   Back",-1);
 #endif
@@ -493,7 +498,7 @@ static int nscreen(void){
   int k=fkeys();if(k<0)return -1;
   if(k&FB_B)return 0;
 #ifdef GEKKO
-  if(!tl.live&&fy>=150&&fy<176&&fx>=32&&fx<288)k=fx<160?FB_LEFT:FB_RIGHT;
+  if(!tl.live&&fy>=164&&fy<188&&fx>=32&&fx<288)k=fx<160?FB_LEFT:FB_RIGHT;
   if(!tl.live&&(k&(FB_LEFT|FB_RIGHT))){
    wiiZone+=(k&FB_LEFT)?-15:15;
    if(wiiZone>840)wiiZone=-720;
@@ -504,11 +509,11 @@ static int nscreen(void){
   }
 #endif
   if(!tl.live&&fx>=0&&(k&FB_A)){
-   if(fx<32||fx>=288||fy<36||fy>=(FV3||petSlot()>=0?148:64))continue;
-   pos=(fy-36)/28;
+   if(fx<32||fx>=288||fy<33||fy>=163)continue;
+   pos=(fy-33)/26;if(pos==1&&!FV3)continue;if(pos>1&&pos<4&&!FV3&&petSlot()<0)continue;
   }
-  if((FV3||petSlot()>=0)&&(k&(FB_UP|FB_DOWN))){do{pos=(pos+((k&FB_UP)?3:1))%4;}while(!FV3&&pos==1);}
-  if(!FV3&&pos==1)pos=0;
+  if(!tl.live&&(k&(FB_UP|FB_DOWN))){do{pos=(pos+((k&FB_UP)?4:1))%5;}while(!FV3&&(pos==1||(pos>1&&pos<4&&petSlot()<0)));}
+  if(!tl.live&&pos==4&&(k&FB_A)){nstop();piScreen();pos=0;continue;}
   if(!tl.live&&!FV3&&pos>=2&&(k&FB_A)){nstop();return petScreen(pos==2);}
   if(!tl.live&&FV3&&pos>=2&&(k&FB_A)){nstop();return hscreen(pos==2);}
   if(k&FB_A){if(tl.live){nstop();return 0;}return pos?nearby_screen():friends_screen();}

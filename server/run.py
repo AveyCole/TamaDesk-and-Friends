@@ -2,7 +2,7 @@
 import argparse, os, re, ssl
 from pathlib import Path
 from aiohttp import web
-import friends, names, plaza
+import friends, names, plaza, profiles
 
 class Invites:
     """Read the current atomic snapshot. A missing or damaged file closes access."""
@@ -18,9 +18,12 @@ class Invites:
 
 
 def gateway(data, allow=None):
-    private = friends.create(str(data / "friends.sqlite"))
+    accounts = profiles.Profiles(data, allow)
+    private = friends.create(str(data / "friends.sqlite"),accounts.resolve)
     room = plaza.create()
-    app = names.create(str(data / "names.sqlite"))
+    app = names.create(str(data / "names.sqlite"),resolve=accounts.resolve)
+    app.router.add_post("/profile", accounts.handle)
+    app.on_cleanup.append(accounts.close)
     relay = next(r.handler for r in private.router.routes()
                  if r.method == "GET" and r.resource.canonical == "/ir")
     app.router.add_get("/ir", relay)
@@ -34,6 +37,8 @@ def gateway(data, allow=None):
             auth = request.headers.get("Authorization", "")
             if not re.fullmatch("Bearer [0-9a-f]{64}", auth) or friends.code(auth[7:]) not in allow:
                 raise web.HTTPForbidden()
+        if request.path == "/profile":
+            request = request.clone(client_max_size=12*1024*1024)
         return await handler(request)
     app.middlewares.append(invited)
 
