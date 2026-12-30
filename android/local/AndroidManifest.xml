@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.local" android:versionCode="22" android:versionName="3.5.2-local">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.local" android:versionCode="30" android:versionName="3.6.6-local">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.CAMERA"/>
 <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -20,6 +20,11 @@
 <activity android:name="org.pocketv3.Main" android:screenOrientation="portrait" android:exported="false"/>
 <activity android:name="org.pocketclassic.Main" android:screenOrientation="portrait" android:exported="false"/>
 <activity android:name="org.pocketv3.ColorGame" android:screenOrientation="portrait" android:exported="false"/>
+<activity android:name="org.pocketv3.V7Game" android:screenOrientation="portrait" android:exported="false"/>
+<activity android:name="org.pocketv3.SmartGame" android:screenOrientation="portrait" android:exported="false"/>
+<activity android:name="org.pocketv3.UraGame" android:screenOrientation="portrait" android:exported="false"/>
+<activity android:name="org.pocketv3.MiniGame" android:screenOrientation="portrait" android:exported="false"/>
+<activity android:name="org.pocketv3.WaveGame" android:screenOrientation="portrait" android:exported="false"/>
 <receiver android:name="org.pocketv3.TamaWidget" android:exported="false" android:label="My Tama Local">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/tama_info"/>

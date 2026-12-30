@@ -1,6 +1,17 @@
 # Firmware and controls
 
-The current Windows, Apple Silicon, Android Local and Link, Wii and Nintendo 3DS libraries recognize the same 51 revisions. Each revision has a separate save. Back up your saves before updating.
+| Platform | Recognized revisions | Scope |
+|---|---:|---|
+| Android Local and Link | 75 | Includes a Pix Wave 1 setup preview. No camera, sound or full play for Wave 1. |
+| Windows, Apple Silicon and Intel Mac | 74 | Adds Smart EN and JP to the 72 console revisions. |
+| Wii and Nintendo 3DS | 72 | The original 51, 17 additional Classic editions, Tama-Go, Friends, Uratama and Mini 2017. |
+| iPhone and iPad | 51 | Unsigned IPA. The 74-revision source is separate and unbuilt. |
+
+These counts describe firmware recognition. The newer cores are experimental. Tests do not cover every device or a complete pet lifespan. Back up saves before updating. The new editions use local saves. No ROMs or personal server settings are included.
+
+Use **Import** on Android, Mac or iOS. On Windows, choose a model and select the file when prompted. On Wii and 3DS, put firmware in `/TamaROMs/` on the SD card. A loose image, one-file ZIP, partial set or complete ZIP works. Matching uses file contents. Leave your originals in place until the first scan finishes. Use regular ZIPs with stored or deflated entries. Extract nested ZIPs first. A patch alone cannot be used.
+
+[Console checksums](console-models.csv) · [Desktop checksums](desktop-models.csv) · [iOS IPA checksums](models.csv) · [Android Wave 1](android/assets/wave1.csv)
 
 | Family | Available firmware | Revisions |
 | --- | --- | ---: |
@@ -18,11 +29,11 @@ Use a complete dump matching a [SHA-256 entry](models.csv). A language button se
 
 English is first for models with both editions. An explicit language preference is remembered on Windows and Android. On consoles, menu order changes only the display, leaving the original save filenames intact.
 
-* **Windows** — Choose a firmware ZIP, including a ZIP with only one file. Click the language next to Meets. **More color models** opens a second page. Use A, B and C or the buttons on the shell.
+* **Windows** — Choose a loose BIN or ROM or a firmware ZIP, including a ZIP with only one file. Click the language next to Meets. **More color models** opens a second page. Use A, B and C or the buttons on the shell.
 * **Android** — Choose **＋ Import** and select a BIN or ZIP. Tap English or Japanese above the Meets shells. Scroll down for the other color models. Tap the shell buttons to play.
-* **Mac** — Extract BIN files first. Select **＋ Import** and choose the files. Scroll to the section for your language. Use A, B and C or the shell buttons.
-* **3DS** — Install the v1.3.2 CIA or run its 3DSX. Put a ZIP or loose firmware files in `/TamaROMs/` on the card. TamaDS checks the contents on launch and creates correctly named copies in `/3ds/PocketV3/`. Press X in the library to scan again, L/R to move between pages, and tap a title. Y / B / A operate the three buttons.
-* **Wii** — Use the filenames in the table of hashes. The Windows Prepare-SD.ps1 helper can name files from a ZIP. Scroll with the D-pad and play with 1 / A / 2.
+* **Mac** — Select **＋ Import** and choose the files. Scroll to the section for your language. Use A, B and C or the shell buttons.
+* **3DS** — Install the v1.4.0 CIA or run its 3DSX. Put a ZIP or loose firmware files in `/TamaROMs/` on the card. TamaDS checks the contents on launch and creates correctly named copies in `/3ds/PocketV3/`. Press X in the library to scan again, L/R to move between pages, and tap a title. Y / B / A operate the three buttons.
+* **Wii** — Keep models.csv beside boot.dol. The automatic scan runs on launch. Scroll with the D-pad and play with 1 / A / 2.
 
 ## Background play and care alerts
 
@@ -54,7 +65,7 @@ For ON and Meets, **☰ → Real time** is a separate clock option. With backgro
 
 - m!x and Pix now keep button or frame timing when saving. Windows, Apple Silicon and Android write their periodic m!x and Pix snapshots on a worker thread. Closing a game waits for the save. Older saves still open. After recovery from a damaged save, the rejected file is retained with a .bad suffix.
 - Classic, m!x and Pix are experimental. Tests cover boot and saves. They do not cover a full lifespan, every mini-game or every console. The later Classic models have limited icons and controls. Some editions share a shell photo within a family.
-- The 25 additional Color, m!x and Pix entries use device-local saves. Pi and LAN transfers are unavailable for them. Wireless pet connections are limited to Connection V3.
+- The additional editions and the 25 Color, m!x and Pix entries use device-local saves. Pi and LAN transfers are unavailable for them. Wireless pet connections are limited to Connection V3.
 - Pix supports the two Sonix dumps. Use A and C together for the shutter input. Wave 2 and Party can play their own audio. On Android, open the Pix menu, choose **Turn on Pix camera**, grant permission, then enter the camera in the game. Tap **Camera on • Shutter** to take a picture. The rear camera stays active until you turn it off or leave the game. Images go to the emulated sensor. Pictures taken by the game can be stored in the local save. No camera input on other platforms yet. QR exchange is unverified. Pix Wave 1 uses a different image format and did not boot in this core.
 - Smart, Paradise, Uratama, Tama-Go, Friends and Mini 2017 are outside this release. Other firmware hashes require individual testing.
 

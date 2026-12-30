@@ -1,0 +1,19 @@
+name: Tama for iOS
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: bash ios/build.sh
+      - name: Retain unsigned app in this private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PRIVATE
+          gh release create "ios-$GITHUB_RUN_ID" build/Tama-iOS-unsigned.ipa --target "$GITHUB_SHA" --title "Tama iOS 3.6.5" --notes "Unsigned iPhone and iPad build. No firmware included."

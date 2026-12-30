@@ -19,7 +19,7 @@ public final class CareService extends Service {
 
  static final String LIVE="petCareLive",CALL="petCareCalls";
  static final int STATUS=946,ALERT=947;
- static final int[] revision=new int[Library.COUNT];
+ static final int[] revision=new int[Library.LIBRARY_COUNT];
  static CareService instance;
  static int pinned=-1,foreground=-1;
  static String name;
@@ -30,7 +30,7 @@ public final class CareService extends Service {
   boolean on=enabled(id);
   boolean blocked=!a.getSystemService(NotificationManager.class).areNotificationsEnabled();
   boolean optimized=!a.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(a.getPackageName());
-  String info=(id==9?"Get hunger, illness, attention and growth alerts.":id>=10&&id<=12?"Get call icon and sound alerts.":id>=49?"Pix can keep playing, but care alerts are unavailable.":"Sound alerts depend on the ROM’s buzzer and may include other sounds.")+
+  String info=(id==9?"Get hunger, illness, attention and growth alerts.":id>=10&&id<=12?"Get call icon and sound alerts.":(id==51||id==52||id==55)?"Get alerts when the attention icon lights up.":(id==49||id==50||id==57)?"Pix can keep playing, but care alerts are unavailable.":"Sound alerts depend on the ROM’s buzzer and may include other sounds.")+
     " One pet runs at 1× with the screen off. This uses extra battery."+
     (blocked?" Allow notifications to see calls.":"")+
     (optimized?" For longer sessions, open Battery settings, find this app and disable optimization.":"");
@@ -117,7 +117,7 @@ public final class CareService extends Service {
   if(i==null&&pinned<0){
    pinned=prefs(this).getInt("pet",-1);name=prefs(this).getString("name","TamaDroid");
   }
-  if(pinned<0||pinned>=Library.COUNT||(i!=null&&"stop".equals(i.getAction()))){stop(this);return START_NOT_STICKY;}
+  if(pinned<0||pinned>=Library.LIBRARY_COUNT||(i!=null&&"stop".equals(i.getAction()))){stop(this);return START_NOT_STICKY;}
   status();launch();return START_STICKY;
  }
  void launch(){
@@ -134,7 +134,8 @@ public final class CareService extends Service {
      try{r.save();revision[r.id]++;}
      catch(IOException ex){toast(this,"Save failed. Reopening the previous checkpoint.");}
     }
-    dispose();
+    if(r.id<51||r.id>=Library.VINTAGE)dispose();
+    if(r.wave!=null)r.wave.close();
    }
   }
   if(wake.isHeld())wake.release();
@@ -150,7 +151,30 @@ public final class CareService extends Service {
   int previous=-1;
   long nextAlert,quietSince;
   Runner(int id){this.id=id;started=simulated=saved=SystemClock.elapsedRealtime();}
-  void load()throws IOException{
+  ExtraCare extra;
+  WaveCore wave;
+  void load()throws Exception{
+   if(id>=Library.VINTAGE){
+    String[] row=LiveArt.row(CareService.this,"vintage.csv",id-Library.VINTAGE);
+    int slot=Integer.parseInt(row[2]);
+    byte[] data=StandaloneGame.firmware(CareService.this,id);
+    if(begin(10+slot,data,"")<=0)throw new IOException("Classic boot");
+    file=new AtomicFile(getFileStreamPath(row[1]+".sav"));
+    if(restore(file.readFully())==0)throw new IOException("Invalid Classic save");
+    ready=true;return;
+   }
+   if(id>=51){
+    file=new AtomicFile(getFileStreamPath("v7-"+id+".sav"));
+    if(id==57){
+     wave=new WaveCore();
+     if(!wave.start(StandaloneGame.firmware(CareService.this,id))||!wave.restore(file.readFully()))throw new IOException("Pix checkpoint");
+     ready=true;return;
+    }
+    extra=new ExtraCare();
+    if(!ExtraCare.open(id,StandaloneGame.firmware(CareService.this,id))||
+       !ExtraCare.transfer(file.readFully(),true))throw new IOException("Invalid background save");
+    ready=true;return;
+   }
    String cart=Library.color(id)?"color"+id:id==9?"cart":"cart"+(id-10);
    File rom=getFileStreamPath(cart);
    if(rom.length()<1||rom.length()>8388608)throw new IOException("Missing firmware");
@@ -167,8 +191,8 @@ public final class CareService extends Service {
    ready=true;
   }
   void save()throws IOException{
-   byte[] data=checkpoint();if(data==null)throw new IOException("Checkpoint failed");
-   if(id>=26)return;
+   byte[] data=wave!=null?wave.snapshot():extra==null?checkpoint():extra.save();if(data==null)throw new IOException("Checkpoint failed");
+   if(id>=26&&id<51)return;
    FileOutputStream stream=file.startWrite();
    try{stream.write(data);file.finishWrite(stream);}catch(IOException e){file.failWrite(stream);throw e;}
   }
@@ -182,7 +206,7 @@ public final class CareService extends Service {
    quietSince=0;
    if(kind==5){
     long gap=now-lastTone;lastTone=now;
-    if(id>=49||now-started<10000||gap<5000)return;
+    if((id==49||id==50)||now-started<10000||gap<5000)return;
    }
    if(kind==previous&&now<nextAlert)return;
    if(kind==5&&previous==4&&now<nextAlert)return;
@@ -201,8 +225,8 @@ public final class CareService extends Service {
     if(!ready)load();
     long now=SystemClock.elapsedRealtime();
     int ms=(int)Math.min(id==9?200:40,now-simulated);
-    if(ms>0){simulated+=ms;signal(advancePet(ms,simulated),simulated);}
-    if(now-saved>=(id>=26?90000:id==9?15000:30000)){save();saved=now;}
+    if(ms>0){simulated+=ms;signal(wave!=null?wave.background(ms):extra==null?advancePet(ms,simulated):extra.advance(ms),simulated);}
+    if(now-saved>=(extra!=null?30000:id>=26?90000:id==9?15000:30000)){save();saved=now;}
     if(runner==this)work.postDelayed(this,Math.max(1,(id==9?200:40)-(SystemClock.elapsedRealtime()-simulated)));
    }catch(Exception e){
     android.util.Log.e("TamaCare","Background play stopped",e);

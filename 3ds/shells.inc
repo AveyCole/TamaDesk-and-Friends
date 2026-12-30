@@ -1,6 +1,6 @@
 static const int modelPhoto[]={-1,0,2,4,0,2,6,8,10,12,0,2,6,8,10,12,14,16,18,20,22,24,26,28,16,18,20,22,24,26,24,24,22,14,14,-1,-1,-1,-1,-1,-1,-1,30,31,32,33,34,35,36,37,38};
 static int lcdBox[4];
-static int skin_count(void){return current>=42?1:current>=35?0:current?2:39;}
+static int skin_count(void){return current>=51?0:current>=42?1:current>=35?0:current?2:39;}
 static void shell_pref(char*path){if(current)snprintf(path,96,BASE "skin-%02d.cfg",current);else strcpy(path,BASE "skin");}
 static void load_shell(int id){
  shells=id!=skin_count();face=id;loaded=0;

@@ -72,12 +72,11 @@ document.querySelectorAll('[data-screen]').forEach(btn=>{
 document.querySelectorAll('[data-files]').forEach(btn=>{
   btn.onclick=()=>{
     const id=btn.dataset.files;
-    let list=['wii','3ds'].includes(id)?firmware.console:firmware.desktop;
-    if(id==='windows'||id==='android')list={...list,...Object.fromEntries(Object.entries(firmware.console).filter(([k])=>/^Meets.*(EN|English)\.bin$/.test(k)))};
+    const list=['wii','3ds'].includes(id)?firmware.console:firmware[id]||firmware.desktop;
     const group=document.createElement('div');
     group.className='filename';
     const heading=document.createElement('p');
-    heading.textContent=id==='android'?'Android checks the contents of the BIN, so the name can differ. Tap a filename for the expected SHA-256. A patch file alone cannot be imported.':'Use these exact filenames. Select a file to see its expected SHA-256 checksum. You only need the models you want to play.';
+    heading.textContent=Object.keys(list).length+" recognized revisions. Names can differ. Tap a file to see its SHA-256. A patch alone won’t work.";
     group.append(heading);
     for(const [file,hash] of Object.entries(list)){
       const details=document.createElement('details');

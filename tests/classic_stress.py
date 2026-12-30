@@ -40,6 +40,10 @@ def exercise(slot,name,digest):
     print(name,'changes',changed,'mismatches',mismatches,'max_ms',round(max(times),3))
     return mismatches or changed<2
 
-with open('android/assets/models.csv',encoding='utf-8-sig') as f:
-    failures = [exercise(i,*row) for i,row in enumerate(csv.reader(f)) if row]
+if '--variants' in sys.argv:
+    with open('android/assets/vintage.csv',encoding='utf-8-sig') as f:
+        failures = [exercise(int(slot),name,h) for name,h,slot in csv.reader(f)]
+else:
+    with open('android/assets/models.csv',encoding='utf-8-sig') as f:
+        failures = [exercise(i,*row) for i,row in enumerate(csv.reader(f)) if row]
 sys.exit(int(any(failures)))

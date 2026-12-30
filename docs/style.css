@@ -62,7 +62,7 @@ h2,h3{font:800 34px/1.08 var(--round);letter-spacing:-.75px}
 #downloads>h2{text-align:center;margin-bottom:21px}
 #downloads>h2:before,#downloads>h2:after{display:inline-block;content:"";vertical-align:middle;width:23px;height:22px;margin:0 15px;background:linear-gradient(34deg, transparent 42%,#ef84a3 43% 59%,transparent 60%) 100% 0/14px 12px no-repeat,linear-gradient(-6deg,transparent 32%,#ef84a3 33% 65%,transparent 66%) 0 100%/17px 10px no-repeat}
 #downloads>h2:after{transform:scaleX(-1)}
-.pick{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.pick{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
 .windows{--paper:#dbf2ff;--edge:#91c4e8}
 .mac{--paper:#eee6ff;--edge:#bfafe5}
 .android{--paper:#d7f8e7;--edge:#8fd8b6}
@@ -198,3 +198,5 @@ dialog .arrows{justify-content:center;padding:0 0 24px;gap:22px}
 @media(prefers-contrast:more){.meta,.sources,.fine,.controls,li p{color:var(--ink)}}
 
 @media(max-width:760px){.links a[href="#shells"]{display:none}}
+
+.panel.ios .body{display:block}.intro .download{white-space:nowrap}

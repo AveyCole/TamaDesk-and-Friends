@@ -1,0 +1,7 @@
+EXPORTS
+edition_boot
+edition_close
+edition_tick
+edition_pcm
+edition_save
+edition_screen

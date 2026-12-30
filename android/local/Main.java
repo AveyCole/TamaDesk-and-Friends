@@ -67,8 +67,14 @@ public class Main extends Activity {
  label.setText("Reading ROM…");
  new Thread(()->{try(BufferedInputStream f=new BufferedInputStream(getContentResolver().openInputStream(data.getData()))){
  f.mark(4);int a=f.read(),b=f.read();f.reset();byte[] rom=null;
- if(a==80&&b==75){ZipInputStream z=new ZipInputStream(f);ZipEntry e;int entries=0;
- while((e=z.getNextEntry())!=null&&++entries<120){if(e.getName().equalsIgnoreCase("ConnectionV3EN.bin")){rom=read(z,524288);break;}read(z,16777216);}}
+ if(a==80&&b==75){
+  byte[][] match=new byte[1][];
+  FirmwareZip.scan(f,524288,bytes->{
+   if(bytes.length!=524288||!hash(bytes).equals(ID))return false;
+   match[0]=bytes;return true;
+  });
+  rom=match[0];
+ }
  else rom=read(f,524288);
  if(rom==null||!hash(rom).equals(ID))throw new IOException("Select ConnectionV3EN.bin or tamaroms.zip");
  final byte[] r=rom;runOnUiThread(()->{try{persist();try(FileOutputStream o=openFileOutput("cart",0)){o.write(r);}load(r);}catch(Exception ex){toast(ex.toString());}});

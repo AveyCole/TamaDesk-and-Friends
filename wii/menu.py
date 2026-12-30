@@ -30,6 +30,8 @@ text(435,410,'HOME   Exit',17)
 text(321,410,'+   Fit TV',17)
 bg=im
 items=['Connection V3', 'ON Fairy', 'ON Magic', 'ON Wonder Garden', 'Meets Fairy', 'Meets Magic', 'Meets Fantasy', 'Meets Pastel', 'Meets Sanrio', 'Meets Sweets', 'Meets Fairy', 'Meets Magic', 'Meets Fantasy', 'Meets Pastel', 'Meets Sanrio', 'Meets Sweets', 'Original P1', 'P’s', '4U+', '4U', 'iD', 'iD L', 'Plus Color', 'Hexagon', 'P’s', '4U+', '4U', 'iD', 'iD L', 'Plus Color', 'Princess Spacy', 'iD L 15th', 'iD Lovely Melody', 'P1', 'P2', 'Angel', 'Mothra', 'Morino', 'Umino', 'Genjintch', 'TamaOtch', 'Yasashii',"m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"]
+items += ['P2 US', 'P1 Oyajitchi EN', 'P1 Bill EN', 'P2 V1 EN', 'P2 V2 EN', 'P1 Card Match EN', 'P1 Grave + Cards EN', 'P1 Card Match JP', 'P2 V1 Slots EN', 'P2 V2 Slots EN', 'P2 V1 Slots JP', 'Angel EN', 'Mothra EN', 'Morino EN', 'Umino EN', 'Genjintch EN', 'TamaOtch EN', 'Tama-Go', 'Tamagotchi Friends', 'Uratama JP', 'Mini 2017']
+assert len(items)==72
 rows=[]
 for active in range(2):
  for i,name in enumerate(items):

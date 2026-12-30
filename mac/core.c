@@ -1,3 +1,4 @@
+#include "../editions.h"
 #define __declspec(x)
 #include "../pocket.c"
 #include "../wii/color.c"
@@ -13,10 +14,11 @@ static uint16_t frame[16384];
 static char savepath[1200];
 static int store(int load){
  if(model<0)return 0;
- if(model>=26)return !load&&s1_save();
+ if(model>=68)return !load&&edition_save();
+ if(model>=26&&model<51)return !load&&s1_save();
  char tmp[1210];snprintf(tmp,sizeof tmp,"%s.tmp",savepath);
  FILE*f=fopen(load?savepath:tmp,load?"rb":"wb");if(!f)return 0;
- int color=model>0&&(model<10||model>=20);
+ int color=model>0&&(model<10||(model>=20&&model<51));
  unsigned char *p=malloc(sz);
  int ok=0;
  if(!p){fclose(f);return 0;}
@@ -37,15 +39,21 @@ static int store(int load){
  return ok;
 }
 int beginGame(int i,unsigned char *data,int size,const char *dir){
- if(i<0||i>=51||!data)return 0;
- if(model>=0)store(0);if(model>=26)s1_close();
+ if(i<0||i>=DESK_COUNT||!data)return 0;
+ if(model>=0)store(0);if(model>=68)edition_close();else if(model>=26&&model<51)s1_close();
  model=-1;free(toy);free(t18_sram);free(flash);toy=NULL;t18_sram=NULL;flash=NULL;
- if(i>=26){
+ if(i>=68){
+  snprintf(savepath,sizeof savepath,"%s/model%d.extra",dir,i);
+  if(!edition_boot(i,data,size,savepath))return 0;
+  model=i;return 1;
+ }
+ if(i>=26&&i<51){
   snprintf(savepath,sizeof savepath,"%s/model%d.s1",dir,i);
   if(!s1_open(i-26,data,size,savepath))return 0;
   model=i;return 1;
  }
  if(i==0)sz=boot(data,size);
+ else if(i>=51)sz=classic_boot(data,size,vintage_slot(i));
  else if(i>=10&&i<20)sz=classic_boot(data,size,i-10);
  else{
   if(size!=8388608)return 0;
@@ -56,15 +64,19 @@ int beginGame(int i,unsigned char *data,int size,const char *dir){
  if(!sz)return 0;
  model=i;snprintf(savepath,sizeof savepath,"%s/model%d.sav",dir,i);store(1);if(i==24)tg18_set_keep_awake(toy,1);return 1;
 }
-void saveGame(int close){if(!close&&model>=42){s1_autosave();return;}store(0);if(close){if(model>=26)s1_close();model=-1;}}
+void saveGame(int close){if(!close&&model>=42&&model<51){s1_autosave();return;}store(0);if(close){if(model>=68)edition_close();else if(model>=26&&model<51)s1_close();model=-1;}}
 int tickGame(int ms,int mask,unsigned char *out,int *hz){
  *hz=0;if(model<0)return 0;
  if(model==0){*hz=advance(ms,mask,out);return 970;}
- if(model>=26){
+ if(model>=68){
+  if(!edition_tick(ms,mask))return 0;
+  memcpy(out,edition_screen(),sizeof frame);return sizeof frame;
+ }
+ if(model>=26&&model<51){
   for(int j=0;j<ms;j++)*hz=s1_tick(mask,1);
   memcpy(out,s1_pic(),sizeof frame);return sizeof frame;
  }
- if(model>=10&&model<20){*hz=classic_tick(ms,mask,out);return 520;}
+ if(model>=51||(model>=10&&model<20)){*hz=classic_tick(ms,mask,out);return 520;}
  tg18_set_buttons(toy,mask);tg18_run_us(toy,ms*1000);*hz=tg18_tone_hz(toy);
  if(tg18_picture_count(toy))memcpy(frame,tg18_picture(toy),sizeof frame);
  memcpy(out,frame,sizeof frame);return sizeof frame;
@@ -72,5 +84,6 @@ int tickGame(int ms,int mask,unsigned char *out,int *hz){
 
 int s1_pcm(int16_t*,int);
 int takePixAudio(int16_t *out,int n){
- return model>=49?s1_pcm(out,n):0;
+ if(model>=68)return edition_pcm(out,n);
+ return model>=49&&model<51?s1_pcm(out,n):0;
 }

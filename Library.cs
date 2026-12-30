@@ -19,7 +19,7 @@ partial class Library:Form {
  static string[] Read(string name){using(var s=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name)))return s.ReadToEnd().Trim().Split('\n');}
  static string[] english=Read("allModels").Skip(10).Take(6).ToArray();
  static int[] translations={25,24,23,21,22,20};
- bool englishMeets,more;
+ bool englishMeets,more,editions;
  static readonly string[] extra={"P\u2019s EN","4U+ EN","4U EN","iD EN","iD L EN","Plus Color EN","Hexagon EN","P\u2019s JP","4U+ JP","4U JP","iD JP","iD L JP","Plus Color JP","Princess Spacy JP","iD L 15th JP","iD Lovely Melody JP","m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"};
  static readonly int[] skins={9,10,11,12,13,14,15,9,10,11,12,13,14,13,13,12,16,17,18,19,20,21,22,23,24};
 
@@ -28,7 +28,7 @@ partial class Library:Form {
  static string[] titles={"Wonder Garden","Magic","Fairy","Sweets","Sanrio","Pastel","Magical","Fantasy","Fairy"};
  static void Locate(){
  if(File.Exists(archive))return;
- using(var f=new OpenFileDialog{Filter="Tamagotchi ROM archive|*.zip"}){if(f.ShowDialog()!=DialogResult.OK)throw new OperationCanceledException();archive=f.FileName;File.WriteAllText(Path.Combine(home,"archive.txt"),archive);}}
+ using(var f=new OpenFileDialog{Filter="Tamagotchi firmware|*.zip;*.bin;*.rom|All files|*.*"}){if(f.ShowDialog()!=DialogResult.OK)throw new OperationCanceledException();archive=f.FileName;File.WriteAllText(Path.Combine(home,"archive.txt"),archive);}}
  static string LoadCart(string row){return LoadRevision(row,null);}
  static string LoadRevision(string row,string alternate){
  string other=alternate==null?null:alternate.Trim().Split(',')[1];
@@ -37,9 +37,17 @@ partial class Library:Form {
  for(int attempt=0;attempt<2;attempt++){
   Locate();
   bool foundAlternative=false;
-  using(var zip=ZipFile.OpenRead(archive)){
+  if(!archive.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)){
+   using(var f=File.OpenRead(archive)){
+    if(f.Length<=16777216){
+     var digest=Hash(f);
+     if(digest==other)return null;
+     if(digest==a[1]){f.Position=0;using(var target=File.Create(dest))f.CopyTo(target);return dest;}
+    }
+   }
+  }else using(var zip=ZipFile.OpenRead(archive)){
    foreach(var e in zip.Entries.OrderByDescending(x=>x.Name.Equals(a[0],StringComparison.OrdinalIgnoreCase))){
-    if(e.Length<12288||e.Length>8388608)continue;
+    if(e.Length<12288||e.Length>16777216)continue;
     string digest;using(var f=e.Open())digest=Hash(f);
     if(digest==other)foundAlternative=true;
     if(digest!=a[1])continue;
@@ -50,7 +58,7 @@ partial class Library:Form {
   if(foundAlternative)return null;
   archive="";
  }
- throw new InvalidDataException("This ZIP does not contain the supported version of "+a[0]);}
+ throw new InvalidDataException("This file does not contain the supported version of "+a[0]);}
  static string Hash(Stream s){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(s)).Replace("-","");}
  [STAThread]static void Main(string[] args){
  try{
@@ -61,6 +69,20 @@ partial class Library:Form {
  if(args[0]=="--friends"){Application.EnableVisualStyles();Friends.ShowFor(null,null);if(Application.OpenForms.Count>0)Application.Run(Application.OpenForms[0]);return;}
  if(args[0]=="--model"){
  int n=int.Parse(args[1]);
+ if(n>=51&&n<74){
+  string row=Read("allModels")[n].Trim(), image=LoadCart(row);
+  if(n<68){
+   Environment.SetEnvironmentVariable("POCKET_ZIP",image);
+   Classic.Variant(int.Parse(Read("vintage")[n-51].Split(',')[2]),row);
+  }else{
+   Application.EnableVisualStyles();
+   using(var gate=new Mutex(false,"TamaDeskEdition"+n)){
+    if(!gate.WaitOne(0))throw new Exception("This model is already open.");
+    try{using(var device=new Edition(n,image,home))Application.Run(device);}finally{gate.ReleaseMutex();}
+   }
+  }
+  return;
+ }
  if(n>=20&&n<=25){
   int skin=3+Array.IndexOf(translations,n);
   bool automatic=!File.Exists(Path.Combine(home,"meets-language.txt"));
@@ -213,6 +235,12 @@ partial class Library {
   LabelAt(g,"Choose a Tama to play",142,84,16,Rose,false);
   Star(g,406,51,Hex("EE83AA"));Star(g,430,76,Hex("F7B634"));
 
+  if(editions){
+   Heading(g,"Classic editions","Experimental",132,186);
+   Heading(g,"More models","Experimental",424,169);
+   LabelAt(g,"Each edition has a separate local save.",242,624,15,Ink,true);
+   g.Restore(old);return;
+  }
   if(more){
    Heading(g,"Color","English",132,102);
    Heading(g,"Color","Japanese",270,102);
@@ -274,11 +302,20 @@ partial class Library {
   }
   var back=Controls.Cast<Control>().Where(x=>x.Top>110*scale&&!front.Contains(x)).ToList();
   foreach(var x in back)x.Visible=false;
+  var variants=Read("vintage");
+  for(int j=0;j<variants.Length;j++){
+   string[] parts=variants[j].Trim().Split(',');
+   Tile(51+j,parts[0],36+j%4*168,152+j/4*48,160,46,"skin"+parts[2],Hex("DAF5F2"));
+  }
+  string[] labels={"Tama-Go","Friends","Uratama JP","Mini 2017","Smart EN","Smart JP"};
+  for(int j=0;j<labels.Length;j++)Tile(68+j,labels[j],36+j%3*224,447+j/3*58,216,52,Edition.Photo(j+68),Hex("EFE8FF"));
+  var third=Controls.Cast<Control>().Where(x=>x.Top>110*scale&&!front.Contains(x)&&!back.Contains(x)).ToList();
+  foreach(var x in third)x.Visible=false;
   var flip=new Pick(-4,"More color models  ›",null,Hex("CCF4ED"),scale);
   flip.BackColor=Cream;
   flip.Bounds=Rectangle.Round(new RectangleF(469*scale,607*scale,231*scale,39*scale));
-  flip.Click+=delegate{more=!more;foreach(var x in front)x.Visible=!more;foreach(var x in back)x.Visible=more;
-   flip.Text=flip.AccessibleName=more?"‹  Back to library":"More color models  ›";Invalidate();};
+  flip.Click+=delegate{editions=more;more=!more&&!third[0].Visible;foreach(var x in third)x.Visible=editions;foreach(var x in front)x.Visible=!more&&!editions;foreach(var x in back)x.Visible=more;
+   flip.Text=flip.AccessibleName=editions?"‹  Back to library":more?"More editions  ›":"More color models  ›";Invalidate();};
   Controls.Add(flip);
  }
 }

@@ -121,11 +121,81 @@ static int valid(Obj data,int n){
  hash(M(data,"bytes"),sizes[n],digest);for(int i=0;i<32;i++)sprintf(hex+2*i,"%02X",digest[i]);
  return strcmp(hex,hashes[n])==0;
 }
+#include <minizip/unzip.h>
+static int import_bytes(const unsigned char *bytes,unsigned length){
+ if(!bytes)return 0;
+ typedef unsigned char*(*Hash)(const void*,unsigned,unsigned char*);
+ Hash hash=(Hash)dlsym(RTLD_DEFAULT,"CC_SHA256");
+ if(!hash)return 0;
+ unsigned char digest[32];char hex[65],path[1300];
+ hash(bytes,length,digest);
+ for(int j=0;j<32;j++)sprintf(hex+j*2,"%02X",digest[j]);
+ for(int i=0;i<MODEL_COUNT;i++)if(length==(unsigned)sizes[i]&&!strcmp(hex,hashes[i])){
+  snprintf(path,sizeof path,"%s/%s",root,names[i]);
+  // Only catalog names become files. Keep any existing, different data intact.
+  if(!access(path,F_OK))return valid(A(cls("NSData"),"dataWithContentsOfFile:",STR(path)),i);
+  Obj data=B(M(cls("NSData"),"alloc"),"initWithBytes:length:",bytes,length);
+  int ok=(int)(intptr_t)B(data,"writeToFile:atomically:",STR(path),1);
+  M(data,"release");return ok!=0;
+ }
+ return 0;
+}
+static int image_size(unsigned long n){
+ for(int i=0;i<MODEL_COUNT;i++)if(n==(unsigned long)sizes[i])return 1;
+ return 0;
+}
+static int import_path(const char *path){
+ unsigned char *buf=malloc(16777216);
+ if(!buf)return 0;
+ int count=0;
+ unzFile input=unzOpen(path);
+ if(input){
+  unsigned long left=512u*1024*1024;
+  int entries=0;
+  for(int rc=unzGoToFirstFile(input);rc==UNZ_OK&&entries++<4096;rc=unzGoToNextFile(input)){
+   unz_file_info e;
+   if(unzGetCurrentFileInfo(input,&e,NULL,0,NULL,0,NULL,0)!=UNZ_OK)break;
+   unsigned long n=e.uncompressed_size;
+   if(!image_size(n)||n>16777216||(e.flag&1))continue;
+   if(n>left)break;
+   left-=n;
+   if(unzOpenCurrentFile(input)!=UNZ_OK)continue;
+   unsigned long used=0;
+   while(used<n){
+    int got=unzReadCurrentFile(input,buf+used,n-used);
+    if(got<=0)break;
+    used+=got;
+   }
+   if(unzCloseCurrentFile(input)==UNZ_OK&&used==n)count+=import_bytes(buf,n);
+  }
+  unzClose(input);
+ }else{
+  FILE *f=fopen(path,"rb");
+  if(f){
+   size_t n=fread(buf,1,16777216,f);
+   if(image_size(n)&&fgetc(f)==EOF&&!ferror(f))count=import_bytes(buf,n);
+   fclose(f);
+  }
+ }
+ free(buf);return count;
+}
 static Obj rom(int n){
  char path[1300];for(int j=0;j<2;j++){
   snprintf(path,sizeof path,"%s/%s",j?resources:root,names[n]);
   Obj data=A(cls("NSData"),"dataWithContentsOfFile:",STR(path));if(valid(data,n))return data;
  }return NULL;
+}
+static unsigned long long libraryBits(void){
+ unsigned long long bits=0;unsigned extra=0;
+ char path[1300],line[64];struct stat st;
+ for(int i=0;i<MODEL_COUNT;i++)for(int j=0;j<2;j++){
+  snprintf(path,sizeof path,"%s/%s",j?resources:root,names[i]);
+  if(!stat(path,&st)&&st.st_size==sizes[i]){
+   if(i<51)bits|=1ULL<<i;else extra|=1u<<(i-51);
+   break;
+  }
+ }
+ snprintf(line,sizeof line,"window.extraBits=%u",extra);js(line);return bits;
 }
 static Obj center;
 static void permissionUI(void *ok){if(!ok)js("permissionDenied()");}
@@ -203,22 +273,20 @@ static void command(Obj self,Obj cmd,Obj controller,Obj message){
   Obj data=B(M(cls("NSData"),"alloc"),"initWithBase64EncodedString:options:",STR(src+1),0);
   int ok=validPi(n,data)&&(!access(path,F_OK)?old&&B(old,"writeToFile:atomically:",STR(bak),1):1)&&B(data,"writeToFile:atomically:",STR(path),1);
   M(data,"release");js(ok?"piDone('Open the pet to resume.')":"piError('Could not validate or save this pet.')");break;}
- case 'L':{unsigned long long bits=0;for(int i=0;i<MODEL_COUNT;i++)if(rom(i))bits|=1ULL<<i;char line[64];snprintf(line,64,"library(%llu)",bits);js(line);break;}
+ case 'L':{unsigned long long bits=0;bits=libraryBits();char line[64];snprintf(line,64,"library(%llu)",bits);js(line);break;}
  case 'O':{
   Obj panel=M(cls("NSOpenPanel"),"openPanel");
   A(panel,"setAllowsMultipleSelection:",1);A(panel,"setTitle:",STR("Import Tamagotchi ROMs"));
-  A(panel,"setAllowedFileTypes:",A(cls("NSArray"),"arrayWithObject:",STR("bin")));
+  Obj types=A(cls("NSMutableArray"),"arrayWithObject:",STR("bin"));
+  A(types,"addObject:",STR("zip"));A(types,"addObject:",STR("rom"));
+  A(panel,"setAllowedFileTypes:",types);
   if((intptr_t)M(panel,"runModal")==1){
    Obj urls=M(panel,"URLs");int count=0;unsigned long long bits=0;
    for(long j=0;j<(long)M(urls,"count");j++){
     Obj url=A(urls,"objectAtIndex:",j);
-    Obj data=A(cls("NSData"),"dataWithContentsOfURL:",url);
-    for(int i=0;i<MODEL_COUNT;i++)if(valid(data,i)){
-     char path[1300];snprintf(path,sizeof path,"%s/%s",root,names[i]);
-     if(B(data,"writeToFile:atomically:",STR(path),1))count++;break;
-    }
+    count+=import_path(UTF(M(url,"path")));
    }
-   for(int i=0;i<MODEL_COUNT;i++)if(rom(i))bits|=1ULL<<i;
+   bits=libraryBits();
    char line[128];snprintf(line,sizeof line,"library(%llu,'%d supported ROMs imported')",bits,count);js(line);
   }break;}
  case 'I':{

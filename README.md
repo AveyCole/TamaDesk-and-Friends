@@ -1,10 +1,23 @@
 # TamaDesk and Friends
 
-**[Download TamaDesk 1.3.1 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
+[Choose a device and download](https://aveycole.github.io/TamaDesk-and-Friends/)
 
-**[51 supported firmware revisions and limitations](COMPATIBILITY.md)** · [Mac, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.3.2)
+| Platform | Recognized revisions | Scope |
+|---|---:|---|
+| Android Local and Link | 75 | Includes a Pix Wave 1 setup preview. No camera, sound or full play for Wave 1. |
+| Windows, Apple Silicon and Intel Mac | 74 | Adds Smart EN and JP to the 72 console revisions. |
+| Wii and Nintendo 3DS | 72 | The original 51, 17 additional Classic editions, Tama-Go, Friends, Uratama and Mini 2017. |
+| iPhone and iPad | 51 | Unsigned IPA. The 74-revision source is separate and unbuilt. |
 
-**Android 3.5.2** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.1/TamaDroid-Link.apk)
+These counts describe firmware recognition. The newer cores are experimental. Tests do not cover every device or a complete pet lifespan. Back up saves before updating. The new editions use local saves. No ROMs or personal server settings are included.
+
+Use **Import** on Android, Mac or iOS. On Windows, choose a model and select the file when prompted. On Wii and 3DS, put firmware in `/TamaROMs/` on the SD card. A loose image, one-file ZIP, partial set or complete ZIP works. Matching uses file contents. Leave your originals in place until the first scan finishes. Use regular ZIPs with stored or deflated entries. Extract nested ZIPs first. A patch alone cannot be used.
+
+**[Download TamaDesk 1.4.0 for Windows](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.0/TamaDesk.exe)** · [Link apps and server](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.1.0)
+
+**[Platform coverage and limitations](COMPATIBILITY.md)** · [Mac, iOS, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.4.0)
+
+**Android 3.6.6** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.0/TamaDroid-Link.apk)
 
 Update the same edition you have installed. Tap **＋ Import**, choose the complete patched BIN or a ZIP containing it, and choose **English** above the Meets shells. Both editions recognize six [English firmware revisions](android/assets/meets-en.csv) by SHA-256, including renamed files in subfolders. Other revisions and patch files alone will not match. Changing languages selects a separate save and requires the corresponding firmware.
 
@@ -40,22 +53,24 @@ Independent virtual pet emulators. Supply your own firmware. Shell artwork is in
 
 | Download | Getting started |
 | --- | --- |
-| TamaDesk.exe | Open the single EXE and select your own firmware ZIP. A partial ZIP is fine, even just ConnectionV3EN.bin. Renamed BIN files and subfolders work. The launcher remembers one archive, so add new files to that ZIP later. |
+| TamaDesk.exe | Open the single EXE and select your own loose BIN, ROM or ZIP. A partial ZIP is fine, even just ConnectionV3EN.bin. Renamed BIN files and subfolders work. The launcher caches each matching image when you open that model. |
 | TamaDroid.apk | Install on Android and import a BIN or ZIP from the library. This community build uses its own signing key. A previous install with a different key cannot update in place. |
-| TamaDesk-Mac-Link.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import your BIN files. The build is ad hoc signed and has no Apple notarization. |
-| WiiTama-Link.zip | Copy apps to the SD root. Place named BIN files in apps/PocketTama. Launch from Homebrew Channel. |
+| TamaDesk-Mac-Link.zip | Extract and open TamaDesk.app on an Apple Silicon Mac. Import BIN, ROM or ZIP files. The build is ad hoc signed and has no Apple notarization. |
+| TamaDesk-Intel-Mac.zip | Use this version on an Intel Mac running macOS 11 or later. |
+| Tama-iOS-unsigned.ipa | Sign the app before installing it on an iPhone or iPad running iOS 15 or later. Use Import to open a ZIP or loose file in Files. |
+| WiiTama-Link.zip | Copy apps to the SD root. Place ZIPs or loose BIN files in /TamaROMs/. Launch from Homebrew Channel. |
 | TamaDS-Link.zip | Copy the 3ds, cias and TamaROMs folders to the SD root. Put your own BINs or ZIP in TamaROMs and launch the updated CIA or 3DSX. |
 
 ### 3DS automatic import
 
-1. Extract [TamaDS-Link.zip](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.3.2/TamaDS-Link.zip). Copy the folders to your SD card as described above and keep your existing saves.
+1. Extract [TamaDS-Link.zip](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.0/TamaDS-Link.zip). Copy the folders to your SD card as described above and keep your existing saves.
 2. Place your own firmware ZIP or loose ROM files directly inside `/TamaROMs/`. Leave their names alone. A ZIP may contain subfolders. One supported game is enough.
 3. Install the **new** `cias/TamaDS.cia` on your homebrew-enabled 3DS, or launch the new `3ds/PocketV3/PocketV3.3dsx` in Homebrew Launcher. Copying a CIA onto the SD card alone leaves your old HOME Menu version installed.
 4. Open TamaDS. It checks for new files, copies recognized games into `/3ds/PocketV3/` and keeps the originals. Press A to go to the library and L/R to change pages. Press **X** in the library for a full rescan.
 
 TamaDS also checks loose BIN, ROM and ZIP files in `/3ds/PocketV3/`. If a name conflicts, move the conflicting BIN into `/TamaROMs/` and press X again. Keep your saves in place. Skipped files can include unrelated ZIP contents, unsupported revisions or standalone patches. Use a complete supported ROM, including any translation already applied. Use regular unencrypted ZIPs with stored or deflated files. Allow room for the originals and installed copies. For large collections, split them into smaller batches and move already imported ZIPs off the card. The scan limit is 512 MiB of candidate firmware per pass, including existing copies. The Windows helper is optional.
 
-For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. All five systems share one catalog. Classic support is experimental.
+For either console you can also extract the download on Windows and run `./Prepare-SD.ps1 -Archive path/to/your.zip` in PowerShell before copying. It checks hashes and skips missing files. Each build skips revisions it cannot run. Classic support is experimental.
 
 Local play needs no server. For optional internet play use the [TamaLink setup guide and Link downloads](https://aveycole.github.io/TamaDesk-and-Friends/host.html). One Raspberry Pi can host Windows, Android, Wii, 3DS and Apple Silicon clients. Keep separate profiles or [link your own devices](https://aveycole.github.io/TamaDesk-and-Friends/host.html#sync). Use Save to Pi and Resume from Pi manually. The original v1.0.0 Android, Apple Silicon and console downloads remain local-only.
 

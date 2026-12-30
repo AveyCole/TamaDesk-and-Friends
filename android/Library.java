@@ -10,7 +10,10 @@ import java.util.zip.*;
 import java.security.MessageDigest;
 public class Library extends Activity {
  public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);Features.permission(this,code,g);}
- static final int COUNT=51;
+ // Portable models also have widget and care support.
+ public static final int VINTAGE=58;
+ static final int COUNT=51, LIBRARY_COUNT=VINTAGE+17;
+ int[] vintageShell=new int[LIBRARY_COUNT];
  static final String[] EXTRA={"P\u2019s EN","4U+ EN","4U EN","iD EN","iD L EN","Plus Color EN","Hexagon EN","P\u2019s JP","4U+ JP","4U JP","iD JP","iD L JP","Plus Color JP","Princess Spacy JP","iD L 15th JP","iD Lovely Melody JP","m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"};
  static final int[] ART={9,10,11,12,13,14,15,9,10,11,12,13,14,13,13,12,16,17,18,19,20,21,22,23,24};
  // The portable save IDs are identical on Windows, Wii, 3DS and Android.
@@ -21,12 +24,12 @@ public class Library extends Activity {
   for(int i=0;i<ENGLISH.length;i++)if(ENGLISH[i]==id)return 3+i;
   return id;
  }
- String[] names=new String[COUNT],hashes=new String[COUNT],files=new String[COUNT];
+ String[] names=new String[LIBRARY_COUNT],hashes=new String[LIBRARY_COUNT],files=new String[LIBRARY_COUNT];
  boolean english;
  TextView en,jp;
  final View[] meets=new View[6];
  int version(int id){return english&&id>=3&&id<9?ENGLISH[id-3]:id;}
- String titleFor(int id){if(id>=26)return EXTRA[id-26];return color(id)||id==9?labels[shell(id)]+(id>=20?" • English":id>=3&&id<9?" • Japanese":""):names[id].replace(".bin","");}
+ String titleFor(int id){if(id>=VINTAGE)return names[id];if(id==57)return "Pix Wave 1";if(id==56)return "Mini 2017";if(id==55)return "Uratama JP";if(id>=53)return id==53?"Smart EN":"Smart JP";if(id>=51)return id==51?"Tama-Go":"Tamagotchi Friends";if(id>=26)return EXTRA[id-26];return color(id)||id==9?labels[shell(id)]+(id>=20?" • English":id>=3&&id<9?" • Japanese":""):names[id].replace(".bin","");}
  void language(boolean useEnglish,boolean remember){
   english=useEnglish;
   if(remember)getSharedPreferences("library",0).edit().putBoolean("english",english).apply();
@@ -43,10 +46,11 @@ public class Library extends Activity {
  }
  String[] labels={"ON Wonder Garden","ON Magic","ON Fairy","Meets Sweets","Meets Sanrio","Meets Pastel","Meets Magical","Meets Fantasy","Meets Fairy","Connection V3"};
  Button importButton;LinearLayout list;boolean busy;
- void rows(String csv,int from,int count)throws Exception{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(csv)));for(int i=from;i<from+count;i++){String[] line=r.readLine().split(",");names[i]=line[0]+(from==10?".bin":"");hashes[i]=line[1];files[i]=from==10?"cart"+(i-10):"color"+i;}r.close();}
+ void rows(String csv,int from,int count)throws Exception{BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(csv)));for(int i=from;i<from+count;i++){String[] line=r.readLine().split(",");names[i]=line[0]+(from==10?".bin":"");hashes[i]=line[1];if(from==VINTAGE)vintageShell[i]=Integer.parseInt(line[2]);files[i]=from==10?"cart"+(i-10):"color"+i;}r.close();}
  int dp(int n){return (int)(n*getResources().getDisplayMetrics().density);}
  protected void onCreate(Bundle state){super.onCreate(state);
- try{rows("color.csv",0,9);rows("models.csv",10,10);rows("meets-en.csv",20,6);rows("s1.csv",26,25);}catch(Exception e){throw new RuntimeException(e);}
+ try{rows("color.csv",0,9);rows("models.csv",10,10);rows("meets-en.csv",20,6);rows("s1.csv",26,25);rows("v7.csv",51,2);rows("smart.csv",53,2);rows("ura.csv",55,1);rows("mini.csv",56,1);rows("wave1.csv",57,1);
+ rows("vintage.csv",VINTAGE,LIBRARY_COUNT-VINTAGE);}catch(Exception e){throw new RuntimeException(e);}
  names[9]="ConnectionV3EN.bin";hashes[9]=Main.ID;files[9]="cart";
  boolean configuring=this instanceof TamaWidget.Configure;
  if(!configuring)Features.launch(this);
@@ -71,11 +75,16 @@ public class Library extends Activity {
  LinearLayout grid=null;
  String[] classic={"P1","P1 JP","P2 JP","Angel","Mothra","Morino","Umino","Genjintch","TamaOtch","Yasashii"};
  String[][] skins=new String[2][];try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("skins.csv")))){r.readLine();skins[1]=r.readLine().split(",");}catch(Exception ignored){}
- for(int i=0;i<COUNT;i++){if(i>=20&&i<26)continue;final int j=i;
+ for(int i=0;i<(configuring?COUNT:LIBRARY_COUNT);i++){if(i>=20&&i<26)continue;final int j=i;
   if(i==42)ui.add(list,ui.text("m!x & Pix   •   Experimental",17,Pastel.ink),-2,14);
   if(i==26)ui.add(list,ui.text("Color   •   English & Japanese",17,Pastel.ink),-2,14);
-  int first=i<3?0:i<9?3:i==9?9:10;
-  if(i==first){
+  if(i==51)ui.add(list,ui.text("Tama-Go & Friends   \u2022   Experimental",17,Pastel.ink),-2,14);
+  if(i==53)ui.add(list,ui.text("Smart   \u2022   Experimental",17,Pastel.ink),-2,14);
+  if(i==55)ui.add(list,ui.text("Uratama & Mini   \u2022   Experimental",17,Pastel.ink),-2,14);
+  if(i==57)ui.add(list,ui.text("Pix Wave 1   •   Test core",17,Pastel.ink),-2,14);
+  if(i==VINTAGE)ui.add(list,ui.text("Classic editions   •   Experimental",17,Pastel.ink),-2,14);
+  int first=i>=VINTAGE?VINTAGE:i==57?57:i>=55?55:i>=53?53:i>=51?51:i<3?0:i<9?3:i==9?9:10;
+  if(i==first&&i<51){
    LinearLayout group=ui.box(false);group.setPadding(dp(5),0,dp(5),0);
    group.addView(ui.text(i==0?"Tamagotchi ON":i==3?"Meets":i==9?"Connection":"Classic",17,Pastel.ink),new LinearLayout.LayoutParams(0,-2,1));
    if(i==3){
@@ -93,7 +102,7 @@ public class Library extends Activity {
   if((i-first)%columns==0){grid=ui.box(false);ui.add(list,grid,-2,2);}
   LinearLayout tile=ui.box(i<9);tile.setGravity(Gravity.CENTER);
   tile.setPadding(dp(4),dp(5),dp(4),dp(5));tile.setBackground(ui.shape(i<3?Pastel.mint:i<9?Pastel.lilac:i==9?Pastel.pink:(i/2)%2==0?0xffffebd2:0xffd8f4ee,16));
-  android.graphics.Bitmap img=i>=26?ui.thumbnail(i,null):i==9?ui.preview(1,skins[1]):ui.thumbnail(i,i<9?null:bounds[i-10]);
+  android.graphics.Bitmap img=i>=VINTAGE?ui.thumbnail(10+vintageShell[i],bounds[vintageShell[i]]):i==57?ui.thumbnail(49,null):i==56?ui.asset("mini.jpg",4):i==55?ui.asset("ura.jpg",2):i>=53?ui.asset("smart.jpg",4):i>=51?ui.asset(i==51?"v7go.jpg":"v7friends.jpg",4):i>=26?ui.thumbnail(i,null):i==9?ui.preview(1,skins[1]):ui.thumbnail(i,i<9?null:bounds[i-10]);
   int sz=dp(i<9?54:i==9?54:42);tile.addView(ui.photo(img,i==9?14:26),sz,sz);
   String title=i>=26?titleFor(i):i<9?labels[i].substring(labels[i].indexOf(' ')+1):i==9?"Connection V3":classic[i-10];
   TextView name=ui.text(title,i<9?13:i==9?17:14,Pastel.ink);name.setGravity(Gravity.CENTER);name.setMaxLines(2);
@@ -108,6 +117,7 @@ public class Library extends Activity {
    File file=getFileStreamPath(files[id]);
    if(!file.isFile()||(id<26&&color(id)&&file.length()!=8388608L)){pick();return;}
    if(configuring){((TamaWidget.Configure)this).assign(id,img,id<10||id>=20?titleFor(id):title);return;}
+   if(id>=51&&id<VINTAGE){startActivity(new Intent(this,id==57?WaveGame.class:id==56?MiniGame.class:id==55?UraGame.class:id>=53?SmartGame.class:V7Game.class).putExtra("model",id));return;}
    Intent intent=new Intent(this,color(id)?ColorGame.class:id==9?Main.class:org.pocketclassic.Main.class);
    intent.putExtra("model",id);intent.putExtra("title",color(id)?titleFor(id):id==9?labels[id]:names[id]);startActivity(intent);
   });
@@ -135,7 +145,7 @@ public class Library extends Activity {
   return id;
  }
  BitSet importStream(BufferedInputStream in)throws Exception{
-  BitSet found=new BitSet(COUNT);byte[] buffer=new byte[8388608];
+  BitSet found=new BitSet(LIBRARY_COUNT);byte[] buffer=new byte[16777216];
   in.mark(4);int a=in.read(),b=in.read();in.reset();
   if(a==80&&b==75){
    try(ZipInputStream zip=new ZipInputStream(in)){
@@ -144,7 +154,7 @@ public class Library extends Activity {
     while((e=zip.getNextEntry())!=null){
      if(++entries>512)throw new IOException("Too many files. Try a smaller ZIP.");
      if(e.isDirectory())continue;
-     if(e.getSize()<=8388608){
+     if(e.getSize()<=16777216){
       int id=read(zip,buffer);if(id>=0)found.set(id);
      }
      long skipped=0;int n;

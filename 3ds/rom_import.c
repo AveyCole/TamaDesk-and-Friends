@@ -13,17 +13,23 @@
 #include <sys/stat.h>
 #include <mbedtls/sha256.h>
 #include <minizip/unzip.h>
-#ifdef __3DS__
+#ifdef GEKKO
+#define CARD "sd:/"
+#define HOME_DIR CARD "apps/PocketTama/"
+#define LIST HOME_DIR "models.csv"
+#elif defined(__3DS__)
 #define CARD "sdmc:/"
 #define LIST "romfs:/models.csv"
 #else
 #define CARD ""
 #define LIST "models.csv"
 #endif
+#ifndef HOME_DIR
 #define HOME_DIR CARD "3ds/PocketV3/"
+#endif
 #define INBOX CARD "TamaROMs/"
 #define CACHE HOME_DIR ".tamads-import-v1"
-#define COUNT 51
+#define COUNT 72
 #define BLOCK 65536
 #define MAX_ROM_BYTES (512u*1024*1024)
 
@@ -61,7 +67,7 @@ static int catalog(Scan *s){
  return i==COUNT;
 }
 static int plausible(unsigned long n){
- return n==12288||n==16384||n==524288||n==4194304||n==8386560||n==8388608;
+ return n==98304||n==655360||n==786432||n==12288||n==16384||n==524288||n==4194304||n==8386560||n==8388608;
 }
 static int tick(Scan *s){
  if(s->progress&&!s->progress(s->stats))s->stats->stopped=1;

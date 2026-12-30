@@ -37,14 +37,15 @@ static int callBanner=1;
 #include "sides.inc"
 static void display(u32 *dst){
  const u16 *pic;
- if(((model>=17&&model<=32)||model>=42))pic=s1_pic();
+ if(model>=68)pic=edition_screen();
+ else if(((model>=17&&model<=32)||(model>=42&&model<51)))pic=s1_pic();
  else if(model==16||model>=33){
   for(int i=0;i<16384;i++)square[i]=0xce93;
   for(int i=0;i<512;i++)if(p1display[model==41?(15-i/32)*32+(i%32<16?i%32+16:31-i%32):i]){
    int off=(32+(i/32)*4)*128+(i%32)*4;
    for(int y=0;y<4;y++)for(int x=0;x<4;x++)square[off+y*128+x]=0x1926;
   }
-  if(model<35)for(int i=0;i<8;i++)for(int y=0;y<16;y++)for(int x=0;x<20;x++){
+  if(model<35||(model>=51&&model<62))for(int i=0;i<8;i++)for(int y=0;y<16;y++)for(int x=0;x<20;x++){
    const u8 *a=p1marks[i]+80*y+2*x;
    square[((i<4?8:104)+y)*128+6+(i%4)*32+x]=segment_ink((a[0]+a[1]+a[40]+a[41]+2)/4,p1display[512+i]);
   }
@@ -81,18 +82,18 @@ int s1_pcm(int16_t*,int);
 static s16 pixBlocks[3][640] ATTRIBUTE_ALIGN(32);
 static int pixIndex,pixCount;
 static void stopPix(void){
- if(model>=49){ASND_StopVoice(1);pixIndex=pixCount=0;}
+ if((model>=49&&model<51)||model>=68){ASND_StopVoice(1);pixIndex=pixCount=0;}
 }
 static void pixSound(int ms,int quiet){
  if(quiet){
-  s16 discard[32];for(int i=0;i<ms;i++)s1_pcm(discard,32);
+  s16 discard[32];for(int i=0;i<ms;i++)(model>=68?edition_pcm:s1_pcm)(discard,32);
   stopPix();return;
  }
  // Feed complete, cache-aligned blocks to the Wii mixer.
  while(1){
   s16 *block=pixBlocks[pixIndex];
   if(ASND_TestPointer(1,block)>0)return;
-  if(pixCount<640)pixCount+=s1_pcm(block+pixCount,640-pixCount);
+  if(pixCount<640)pixCount+=(model>=68?edition_pcm:s1_pcm)(block+pixCount,640-pixCount);
   if(pixCount<640)return;
   DCFlushRange(block,1280);
   if(ASND_StatusVoice(1)==SND_UNUSED){
@@ -109,6 +110,16 @@ static void sound(int hz){
  else ASND_SetInfiniteVoice(0,VOICE_MONO_16BIT,8*hz,0,tone,640,70,70);
  lastHz=hz;
 }
+#include "../3ds/rom_import.h"
+static int import_progress(const ImportStats *st){
+ static int last=-1;
+ if(last!=st->checked){
+  last=st->checked;
+  printf("\x1b[4;5HWiiTama   Checking firmware    %d    \x1b[6;5HAdded %d    B to stop",last,st->added);
+ }
+ WPAD_ScanPads();PAD_ScanPads();
+ return !quit&&!(WPAD_ButtonsDown(0)&WPAD_BUTTON_B)&&!(PAD_ButtonsDown(0)&PAD_BUTTON_B);
+}
 #include "../library_order.h"
 #include "menu.inc"
 #include "fit.inc"
@@ -123,7 +134,7 @@ static int menu(GXRModeObj *mode){
  int cur=model>=0&&model<COUNT_TAMA&&found[library_order(model)]?library_order(model):first,dirty=1;
  while(!quit){
  if(dirty){
-  if(first<0){printf("\x1b[2J\x1b[4;5HWiiTama\n\n    Add your BIN files to sd:/apps/PocketTama/\n    HOME to exit\n");fflush(stdout);}
+  if(first<0){printf("\x1b[2J\x1b[4;5HWiiTama\n\n    Put a ZIP or BIN in sd:/TamaROMs/ and restart\n    HOME to exit\n");fflush(stdout);}
   else {flip^=1;paint_menu(fb[flip],found,cur);pointer(fb[flip]);VIDEO_SetNextFramebuffer(fb[flip]);VIDEO_Flush();VIDEO_WaitVSync();}
   dirty=0;
  }
@@ -164,6 +175,7 @@ int main(void){
  console_init(fb[0],24,24,width-48,height-48,width*2);
  VIDEO_Configure(&mode);VIDEO_SetNextFramebuffer(fb[0]);VIDEO_SetBlack(false);VIDEO_Flush();VIDEO_WaitVSync();
  if(!fatInitDefault()){printf("SD card unavailable\n");sleep(3);return 0;}
+ ImportStats imports;import_roms(0,&imports,import_progress);
  load_fit();read_bezel();
  for(int i=0;i<65536;i++)lut[i]=yuv((i>>11)*255/31,((i>>5)&63)*255/63,(i&31)*255/31);
  for(int i=0;i<320;i++)tone[i]=(i&4)?-6500:6500;DCFlushRange(tone,sizeof tone);ASND_Init();ASND_Pause(0);
@@ -201,7 +213,7 @@ int main(void){
  for(int i=0;i<3;i++){if(mask&(1<<i))pulse[i]=90;if(pulse[i]>0){mask|=1<<i;pulse[i]-=ms;}}
  if(!paused&&ms>0)hz=advance_tama(ms,mask);
  if(!model&&!paused)npump();
- if(model>=49)pixSound(ms,paused||silent);else sound(paused||silent?0:hz);
+ if((model>=49&&model<51)||model>=68)pixSound(ms,paused||silent);else sound(paused||silent?0:hz);
  flip^=1;if(pointplay)clear=2;if(clear){VIDEO_ClearFrameBuffer(&mode,fb[flip],COLOR_BLACK);paint_sides(fb[flip]);clear--;}display(fb[flip]);if(pointplay)pointer(fb[flip]);
  int status=paused?1:(model>0&&model<16&&!tg18_power(toy)?2:0);
  if(!model&&!paused&&callBanner&&!paired){

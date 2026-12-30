@@ -35,14 +35,17 @@ final class ColorShell extends FrameLayout {
   {98,111,75,64,163,169,132,163,12,1,185,199}
  };
  final ColorGame game;
+ final WaveGame wave;
  final int[] f;
  final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
  final RectF lcd=new RectF();
  final Path path=new Path();
  final float[] x,y;
  float scale,dx,dy;
- ColorShell(ColorGame g){
-  super(g);game=g;int skin=Library.shell(g.model);f=FIT[skin];
+ ColorShell(ColorGame g){this(g,g,null);}
+ ColorShell(WaveGame w){this(w,null,w);}
+ private ColorShell(android.app.Activity g,ColorGame color,WaveGame w){
+  super(g);game=color;wave=w;int skin=Library.shell(w==null?game.model:49);f=FIT[skin];
   x=new float[]{f[3],f[0],f[6]};y=new float[]{f[4],f[5],f[7]};
   Bitmap photo=new Pastel(g).asset("on"+skin+".img",1);
   BitmapShader shader=new BitmapShader(photo,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
@@ -56,14 +59,15 @@ final class ColorShell extends FrameLayout {
   path.close();float half=f[2]*.5f+1;
   lcd.set(f[0]-half,f[1]-half,f[0]+half,f[1]+half);
   setWillNotDraw(false);setMotionEventSplittingEnabled(true);
+  if(w!=null){w.addButtons(this);return;}
   for(int i=0;i<3;i++){
    final int key=i;Button b=new Button(g);
    b.setBackground(null);b.setStateListAnimator(null);b.setContentDescription("Button "+"ABC".charAt(i));
-   b.setOnClickListener(v->g.taps[key]=120);
+   b.setOnClickListener(v->game.taps[key]=120);
    b.setOnTouchListener((v,e)->{
     int action=e.getActionMasked();
-    if(action==MotionEvent.ACTION_DOWN){g.keys|=1<<key;g.taps[key]=120;v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);}
-    else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)g.keys&=~(1<<key);
+    if(action==MotionEvent.ACTION_DOWN){game.keys|=1<<key;game.taps[key]=120;v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);}
+    else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)game.keys&=~(1<<key);
     else return true;
     invalidate();return true;
    });
@@ -79,8 +83,8 @@ final class ColorShell extends FrameLayout {
  final Paint press=new Paint(Paint.ANTI_ALIAS_FLAG),screen=new Paint();
  @Override protected void onDraw(Canvas c){
   c.save();c.translate(dx,dy);c.scale(scale,scale);c.drawPath(path,paint);
-  screen.setFilterBitmap(false);c.drawBitmap(game.lcd,null,lcd,screen);
-  press.setColor(0x60462168);for(int i=0;i<3;i++)if((game.keys&(1<<i))!=0)c.drawCircle(x[i],y[i],8,press);
+  screen.setFilterBitmap(false);c.drawBitmap(wave==null?game.lcd:wave.lcd,null,lcd,screen);
+  press.setColor(0x60462168);for(int i=0;i<3;i++)if(((wave==null?game.keys:wave.held)&(1<<i))!=0)c.drawCircle(x[i],y[i],8,press);
   c.restore();
  }
 }

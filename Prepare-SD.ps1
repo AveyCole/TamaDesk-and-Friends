@@ -7,7 +7,7 @@ $zip=[IO.Compression.ZipFile]::OpenRead($Archive)
 try{
  $index=@{}
  foreach($entry in $zip.Entries){
-  if($entry.Length -notin @(12288,16384,524288,4194304,8386560,8388608)){continue}
+  if($entry.Length -notin @(98304,655360,786432,12288,16384,524288,4194304,8386560,8388608)){continue}
   $st=$entry.Open()
   try{$index[(Get-FileHash -InputStream $st -Algorithm SHA256).Hash]=$entry}finally{$st.Dispose()}
  }

@@ -19,7 +19,19 @@ class Classic:Form {
  static void Boot(){
  byte[] cart;
  if(file.EndsWith(".bin",StringComparison.OrdinalIgnoreCase))cart=File.ReadAllBytes(file);
- else using(var z=ZipFile.OpenRead(file))using(var f=z.GetEntry(NameAt(id)+".bin").Open())using(var m=new MemoryStream()){f.CopyTo(m);cart=m.ToArray();}
+ else {
+  cart=null;
+  using(var z=ZipFile.OpenRead(file))using(var sha=SHA256.Create()){
+   foreach(var e in z.Entries){
+    if(e.Length!=12288 && e.Length!=16384)continue;
+    using(var input=e.Open())using(var reader=new BinaryReader(input)){
+     var data=reader.ReadBytes((int)e.Length);
+     if(input.ReadByte()==-1 && BitConverter.ToString(sha.ComputeHash(data)).Replace("-","")==models[id].Trim().Split(',')[1]){cart=data;break;}
+    }
+   }
+  }
+  if(cart==null)throw new InvalidDataException("No matching firmware for "+NameAt(id));
+ }
  var hash=BitConverter.ToString(SHA256.Create().ComputeHash(cart)).Replace("-","");
  if(hash!=models[id].Trim().Split(',')[1])throw new Exception("Unexpected ROM for "+NameAt(id));
  save=new byte[classic_boot(cart,cart.Length,id)];if(save.Length==0)throw new Exception("Unsupported file");}
@@ -29,6 +41,8 @@ class Classic:Form {
  byte[] copy=new byte[save.Length];classic_state(copy,copy.Length,0);classic_state(save,save.Length,1);classic_tick(180,2,lcd);classic_tick(1000,0,lcd);classic_state(save,save.Length,0);
  File.WriteAllText(Path.Combine(dir,id+".log"),NameAt(id)+" initial="+old.Count(x=>x>0)+" B="+v.Count(x=>x>0)+" replay="+v.SequenceEqual(lcd)+" state="+copy.SequenceEqual(save)+" diff="+String.Join(",",Enumerable.Range(0,copy.Length).Where(i=>copy[i]!=save[i]).Take(8)));
  using(var image=new Bitmap(240,270))using(var g=Graphics.FromImage(image)){g.Clear(Color.White);var pic=Image.FromStream(Resource("skin"+id));g.DrawImage(pic,0,0,240,270);image.Save(Path.Combine(dir,id+".png"));}}
+ static bool variant;
+ public static void Variant(int slot,string row){variant=true;models[slot]=row;Main(new[]{slot.ToString()});}
  [STAThread]public static void Main(string[] args){
  if(args.Length==2){id=int.Parse(args[0]);Test(args[1]);return;}
  try{Application.EnableVisualStyles();file=Environment.GetEnvironmentVariable("POCKET_ZIP")??file;
@@ -60,7 +74,7 @@ class Classic:Form {
  menu.Items.Add("Close",null,delegate{Close();});
 #if PORTABLE
  menu.Items.Add("Pi sync",null,delegate{timer.Stop();try{Store();Friends.Pi(this,10+id,path,data=>{if(classic_state(data,data.Length,1)==0)throw new InvalidDataException();});}finally{last=time.ElapsedMilliseconds;timer.Start();}});
- foreach(bool sending in new[]{true,false}){bool send=sending;menu.Items.Add(send?"Send save":"Receive save",null,delegate{
+ if(!variant)foreach(bool sending in new[]{true,false}){bool send=sending;menu.Items.Add(send?"Send save":"Receive save",null,delegate{
  timer.Stop();try{Store();pause=PetWire.Run(this,10+id,send,path,data=>{if(classic_state(data,data.Length,1)==0)throw new InvalidDataException();},pause);}finally{timer.Start();}
  });}
 #endif

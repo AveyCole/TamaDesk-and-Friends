@@ -1,6 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id),root=$('root'),post=s=>window.webkit.messageHandlers.tama.postMessage(s);
 const models=['Connection V3','Wonder Garden','Magic','Fairy','Sweets','Sanrio','Pastel','Magical','Fantasy','Fairy','P1','P1 JP','P2 JP','Angel','Mothra','Morino','Umino','Genjintch','TamaOtch','Yasashii','Fairy','Magical','Fantasy','Pastel','Sanrio','Sweets',"P\u2019s EN","4U+ EN","4U EN","iD EN","iD L EN","Plus Color EN","Hexagon EN","P\u2019s JP","4U+ JP","4U JP","iD JP","iD L JP","Plus Color JP","Princess Spacy JP","iD L 15th JP","iD Lovely Melody JP","m!x 20th","m!x Dream 1","m!x Dream 2","m!x Gift","m!x Melody","m!x Sanrio","m!x Spacy","Pix Wave 2","Pix Party"];
+models.push(...["P2 US", "P1 Oyajitchi EN", "P1 Bill EN", "P2 V1 EN", "P2 V2 EN", "P1 Card Match EN", "P1 Grave + Cards EN", "P1 Card Match JP", "P2 V1 Slots EN", "P2 V2 Slots EN", "P2 V1 Slots JP", "Angel EN", "Mothra EN", "Morino EN", "Umino EN", "Genjintch EN", "TamaOtch EN", "Tama-Go", "Friends", "Uratama JP", "Mini 2017", "Smart EN", "Smart JP"]);
+const hardware=[2, 1, 0, 2, 2, 1, 0, 1, 2, 2, 2, 3, 4, 5, 6, 7, 8], geometry=[[1051,1051,320,332,405,406,382,853,522,881,664,853],[461,461,139,118,178,185,161,357,228,372,293,357],[512,452,109,183,175,172,145,396,197,408,249,396],[750,750,235,291,277,260,278,652,371,676,465,652],[1200,1200,375,390,447,463,710,739,710,503,486,503,486,739,600,981]];
+const classicSlot=i=>i>=51?hardware[i-51]:i-10;
 let bits=0,model=-1,skin=Number(localStorage.skin??1),running=false,paused=false,muted=false,speed=1,keys=0,taps={},shell,canvas,ctx,fit,screenBox,buttons,waiting=false,then=0,osc,gain,audio;
 let missedUpdates=0;
 let bubbleColor=Number(localStorage.bubbleColor??3);
@@ -14,24 +17,24 @@ function header(title,hint){
  h.children[1].textContent=title;el(h.children[1],'small',hint);
  btn(h,'−',()=>post('M'));btn(h,'×',()=>post('Q'));return a
 }
-const has=(mask,i)=>Math.floor(mask/2**i)%2===1;
-const colorModel=i=>i>0&&(i<10||i>=20);
+const has=(mask,i)=>i>=51?Math.floor((window.extraBits||0)/2**(i-51))%2===1:Math.floor(mask/2**i)%2===1;
+const colorModel=i=>i>=68||i>0&&(i<10||i>=20&&i<51);
 const art=i=>i<20?i:i<26?[9,7,8,6,5,4][i-20]:10+[0,1,2,3,4,5,6,0,1,2,3,4,5,4,4,3,7,8,9,10,11,12,13,14,15][i-26];
 const s1fit=[[100, 98, 85, 70, 162, 168, 127, 162, 15, 0, 185, 200], [82, 98, 85, 53, 162, 168, 103, 162, 14, 0, 185, 200], [83, 98, 85, 55, 162, 168, 105, 162, 14, 0, 185, 200], [79, 103, 88, 52, 164, 170, 98, 165, 21, 0, 179, 200], [99, 103, 82, 70, 170, 176, 130, 170, 15, 0, 185, 200], [87, 90, 92, 58, 159, 167, 115, 159, 15, 0, 185, 200], [89, 89, 94, 56, 159, 167, 114, 159, 15, 0, 185, 200],[100, 96, 72, 72, 165, 172, 126, 165, 20, 6, 180, 195],[101, 94, 75, 73, 164, 171, 128, 165, 18, 4, 182, 198],[101, 94, 74, 73, 164, 170, 128, 164, 18, 4, 182, 196],[100, 90, 73, 72, 160, 167, 127, 160, 20, 6, 179, 195],[100, 94, 74, 73, 164, 171, 127, 164, 20, 5, 180, 195],[100, 90, 73, 72, 159, 165, 126, 159, 19, 5, 180, 195],[100, 94, 74, 73, 164, 170, 126, 164, 22, 8, 178, 193],[100, 107, 72, 68, 157, 162, 132, 157, 20, 7, 180, 193],[98, 111, 75, 64, 163, 169, 132, 163, 12, 1, 185, 199]];
 const colorFit=i=>i>=26?s1fit[art(i)-10]:colors[art(i)-1];
-function photo(i){if(i>=26)return 'c'+(art(i)-1)+'.png';i=art(i);return i===0?'v'+skin+'.png':i<10?'c'+(i-1)+'.png':'p'+(i-10)+'.png'}
+function photo(i){if(i>=68)return ['v7go','v7friends','ura','mini','smart','smart'][i-68]+'.jpg';if(i>=51)return 'p'+classicSlot(i)+'.png';if(i>=26)return 'c'+(art(i)-1)+'.png';i=art(i);return i===0?'v'+skin+'.png':i<10?'c'+(i-1)+'.png':'p'+(i-10)+'.png'}
 function library(mask,info){
  bits=mask;model=-1;let a=header('TamaDesk','Choose a Tama to play'),h=a.firstChild;
  for(let [txt,fn] of [['♥ Friends',friends],['＋ Import',()=>post('O')]])h.insertBefore(btn(h,txt,fn),h.children[h.children.length-3]);
  let body=el(a,'div','','scroll fill');
- for(let [title,lang,start,end,cn] of [['Tamagotchi ON','English',1,4,''],['Meets','English',20,26,'lav'],['Meets','Japanese',4,10,'lav'],['Connection','English',0,1,''],['Classic','Experimental',10,20,'mini'],['Color','English',26,33,''],['Color','Japanese',33,42,'lav'],['m!x','Japanese',42,49,''],['Pix','Experimental',49,51,'lav']]){
+ for(let [title,lang,start,end,cn] of [['Tamagotchi ON','English',1,4,''],['Meets','English',20,26,'lav'],['Meets','Japanese',4,10,'lav'],['Connection','English',0,1,''],['Classic','Experimental',10,20,'mini'],['Color','English',26,33,''],['Color','Japanese',33,42,'lav'],['m!x','Japanese',42,49,''],['Pix','Experimental',49,51,'lav'],['Classic editions','Experimental',51,68,'mini'],['More models','Experimental',68,74,'lav']]){
   el(el(body,'h3',title),'span',lang);
   let grid=el(body,'div','','grid '+cn);
   for(let i=start;i<end;i++){
-   let b=btn(grid,models[i],()=>startGame(i)),img=el(b,'img');if(i){
+   let b=btn(grid,models[i],()=>startGame(i)),img=el(b,'img');if(i&&i<68){
     img.onload=()=>{
      let c=document.createElement('canvas');c.width=80;c.height=96;
-     let r=colorModel(i)?colorFit(i).slice(8):classic[i-10].slice(0,4),w=r[2]-r[0],h=r[3]-r[1],scale=Math.min(80/w,96/h);
+     let r=colorModel(i)?colorFit(i).slice(8):classic[classicSlot(i)].slice(0,4),w=r[2]-r[0],h=r[3]-r[1],scale=Math.min(80/w,96/h);
      let g=c.getContext('2d');g.translate(40,48);g.scale(scale,scale);g.translate(-(r[0]+r[2])/2,-(r[1]+r[3])/2);paintShell(g,img,r);img.replaceWith(c)
     }
    }img.src=photo(i);b.prepend(img);
@@ -39,7 +42,7 @@ function library(mask,info){
    if(!has(mask,i))b.title='Import your ROM to play';
   }
  }
- el(a,'footer',info?info:mask?'Each Tama has its own save.':'Import your .bin files to get started.').id='hint'
+ el(a,'footer',info?info:mask?'Each Tama has its own save.':'Import a ZIP or BIN to get started.').id='hint'
 }
 document.ondragover=e=>e.preventDefault();
 document.ondrop=e=>{e.preventDefault();if(model<0&&!$('people')){pendingFiles=[...e.dataTransfer.files];good=bad=0;nextFile()}};
@@ -47,10 +50,10 @@ let pendingFiles=[],good=0,bad=0;
 $('file').onchange=e=>{pendingFiles=[...e.target.files];good=bad=0;e.target.value='';nextFile()};
 async function nextFile(){
  if(!pendingFiles.length){library(bits);$('hint').textContent=good+' imported  •  '+bad+' unsupported';return}
- let f=pendingFiles.shift();if(f.size>8388608)return imported(-1);
+ let f=pendingFiles.shift();if(f.size>16777216)return imported(-1);
  let reader=new FileReader();reader.onload=()=>post('I'+reader.result.split(',')[1]);reader.onerror=()=>imported(-1);reader.readAsDataURL(f)
 }
-function imported(i){if(i<0)bad++;else{if(!has(bits,i))bits+=2**i;good++}nextFile()}
+function imported(i){if(i<0)bad++;else{if(!has(bits,i)){if(i>=51)window.extraBits=(window.extraBits||0)+2**(i-51);else bits+=2**i;}good++}nextFile()}
 function missing(){post("X");paired=false;library(bits);$('hint').textContent='Import the matching ROM first.'}
 function startGame(i){if(!has(bits,i)){post('O');return}
  if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();osc.type='square';gain=audio.createGain();gain.gain.value=0;osc.connect(gain);gain.connect(audio.destination);osc.start()}
@@ -65,6 +68,7 @@ function started(){
  canvas.onpointerdown=e=>{
   if(e.button!==0)return;
   let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*440/r.width,y=(e.clientY-r.top)*540/r.height;
+  if(model>=72){let [a,b,w,h]=screenBox;if(x>=a&&x<a+w&&y>=b&&y<b+h){press(y<b+h/2?(x<a+w/2?2:1):(x<a+w/2?3:0));canvas.setPointerCapture(e.pointerId);return}}
   for(let i=0;i<buttons.length;i+=2)if(Math.hypot(buttons[i]-x,buttons[i+1]-y)<(buttons.length>6?27:36)){
    press(i/2);canvas.setPointerCapture(e.pointerId);return}
   post('D')
@@ -73,8 +77,13 @@ function started(){
 }
 function loadArt(){
  shell=new Image();shell.onload=()=>{if(running){drawCase();then=performance.now();if(paused&&lastFrame)frame(0,lastFrame)}};shell.src=photo(model);
+ if(model>=68){
+  let f=geometry[Math.min(model-68,4)],s=Math.min(430/f[0],520/f[1]),x=220-f[0]*s/2,y=270-f[1]*s/2;
+  fit=[x,y,s,f];screenBox=[x+f[2]*s,y+f[3]*s,f[4]*s,f[5]*s];
+  buttons=f.slice(6).map((a,i)=>a*s+(i%2?y:x));return
+ }
  if(model===0){fit=[0,0,1];screenBox=v3[skin].slice(0,4);buttons=v3[skin].slice(4);return}
- let c=colorModel(model),f=c?colorFit(model):classic[model-10],r=c?f.slice(8):f.slice(0,4);
+ let c=colorModel(model),f=c?colorFit(model):classic[classicSlot(model)],r=c?f.slice(8):f.slice(0,4);
  let s=Math.min(430/(r[2]-r[0]),520/(r[3]-r[1])),x=220-s*(r[0]+r[2])/2,y=270-s*(r[1]+r[3])/2;
  fit=[x,y,s,r];let w=f[2]+2;
  let a=c?[f[0]-w/2,f[1]-w/2,w,w]:f.slice(4,8);
@@ -83,7 +92,7 @@ function loadArt(){
 }
 function drawCase(){
  let g=ctx;g.clearRect(0,0,440,540);if(!model){g.drawImage(shell,0,0,440,540);return}
- let [x,y,s,r]=fit;g.save();g.translate(x,y);g.scale(s,s);paintShell(g,shell,r);g.restore()
+ let [x,y,s,r]=fit;if(model>=68){g.drawImage(shell,x,y,s*r[0],s*r[1]);return}g.save();g.translate(x,y);g.scale(s,s);paintShell(g,shell,r);g.restore()
 }
 function paintShell(g,image,r){g.beginPath();
  let w=r[2]-r[0],h=r[3]-r[1];
@@ -145,7 +154,7 @@ let lastFrame;function frame(hz,data){lastFrame=data;
   let k=model===19?(15-j)*32+(i<16?i+16:31-i):j*32+i;
   if(raw.charCodeAt(k)){let l=Math.round(2*(ox+i*px)),t=Math.round(2*(oy+j*px));g.fillRect(l/2,t/2,(Math.round(2*(ox+(i+1)*px))-l)/2,(Math.round(2*(oy+(j+1)*px))-t)/2)}
  }
- if(model>12)return;
+ if(model>12&&(model<51||classicSlot(model)>2))return;
  let cols=model?4:5,bw=model?40:30,bh=model?32:24,scale=Math.min(w/(cols*bw)*.9,(oy-y-2)/bh);
  for(let k=0;k<2*cols;k++){
   let on=raw.charCodeAt((model?512:960)+k),left=x+w*(k%cols+.5)/cols-bw*scale/2,top=k<cols?y+1:y+h-1-bh*scale;
