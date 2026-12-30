@@ -23,7 +23,10 @@ $more=@("extended/machine.c","extended/extra.c","extended/pix/pix_audio.c","exte
 if($LASTEXITCODE){throw "S1"}
 & $gcc -O3 -shared -s -static-libgcc -DTAMA_SMART -DT7_FASTRUN -DT7_VIDEO_CYCLES editions.def editions.c v7/bridge.c extended/smart_bridge.c extended/smart/unsp_core.c ura.c v3cpu.c mini.c -o "$b\editions.dll"
 if($LASTEXITCODE){throw "editions"}
-$edphotos='v7go','v7friends','ura','mini','smart'|ForEach-Object {"/resource:android\assets\$_.jpg,$_"}
+# The supplied .jpg files include WebP images. Decode to lossless PNG for GDI+.
+python -c "from PIL import Image; import sys,pathlib; [Image.open(p).save(pathlib.Path(sys.argv[1])/(p.stem+'.png')) for p in pathlib.Path('android/assets').glob('*.jpg')]" $b
+if($LASTEXITCODE){throw 'Edition photos'}
+$edphotos='v7go','v7friends','ura','mini','smart'|ForEach-Object {"/resource:$b\$_.png,$_"}
 $cores="editions.dll","S1.dll","Classic.dll","PocketCore.dll","Portable.dll","pocket_on.dll" | ForEach-Object {"/resource:$b\$_,core.$_"}
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /define:PORTABLE @cores /main:Library /platform:x64 "/resource:$PSScriptRoot\mobile\res\raw\typingdots.wav,typingdots.wav" "/resource:$PSScriptRoot\mobile\res\raw\received.wav,received.wav" /target:winexe "/resource:$PSScriptRoot\v3symbols.h,LcdSymbols" /out:"$b\TamaDesk.exe" /win32icon:app.ico /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:"$env:windir\Microsoft.NET\Framework64\v4.0.30319\Microsoft.VisualBasic.dll" /resource:classic\models.csv,models /resource:classic\layout.csv,layout /resource:color.csv,color /resource:desktop-models.csv,allModels /resource:android\assets\vintage.csv,vintage @edphotos Edition.cs /resource:Shells1.png,Shells1.png /resource:Shells2.png,Shells2.png @pics @photos @art /resource:3ds\art\mametchi.png,Mametchi EmbeddedCores.cs Pocket.cs PiSync.cs PetWire.cs Portable.cs Buzzer.cs Skin.cs TamaMenu.cs Link.cs classic\Classic.cs Library.cs DeskInfo.cs /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.Extensions.dll "$PSScriptRoot\Handoff.cs" "$PSScriptRoot\Friends.cs"
 if($LASTEXITCODE){throw 'TamaDesk'}
