@@ -89,3 +89,7 @@ Windows starts at suite.ps1, Android at android/build.ps1 (pass -Local for the l
   <em>Cheddar Butt</em><br>
   <a href="https://buymeacoffee.com/aveycole">Buy Me a Coffee</a>
 </p>
+
+## WiiTama development disclosure
+
+**AI-assisted.** OpenAI Codex wrote and revised substantial parts of WiiTama under AveyCole’s direction. This included adapting existing emulator cores for Wii, implementing the model picker, Wii Remote controls, audio and save handling, and adding automatic ZIP and loose firmware import. Codex also wrote and ran host-side tests, cross-compiled the Wii app, prepared the release and drafted this submission. This build has not been tested on a physical Wii. The project credits upstream emulator authors and artwork sources separately.
