@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.local" android:versionCode="30" android:versionName="3.6.6-local">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pocketv3.local" android:versionCode="31" android:versionName="3.6.7-local">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.CAMERA"/>
 <uses-feature android:name="android.hardware.camera" android:required="false"/>

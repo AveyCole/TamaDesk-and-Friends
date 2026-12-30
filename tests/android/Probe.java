@@ -66,6 +66,21 @@ public class Probe extends Instrumentation {
     }
    }
    check(count==1,"hunger notification count "+count);
+   // Dismiss the call and run through the first illness and several
+   // status-screen changes using the same 200 ms background cadence.
+   c.getSystemService(NotificationManager.class).cancel(947);
+   Method advance=service.getDeclaredMethod("advancePet",int.class,long.class);
+   advance.setAccessible(true);
+   int illness=0;
+   synchronized(r){
+    long ms=(Long)field(r,"simulated");
+    for(int i=1;i<=6000;i++){
+     int alert=(int)advance.invoke(null,200,ms+i*200L);
+     check(alert!=3,"false V3 growth after dismissal at "+(i*200)+" ms");
+     if(alert==2)illness++;
+    }
+   }
+   check(illness>0,"missing real illness call");
    shell("input keyevent 224");shell("wm dismiss-keyguard");Thread.sleep(1500);
    check(field(field(null,"instance"),"runner")==null,"foreground ownership");
    shell("input keyevent 3");Thread.sleep(1100);session();
@@ -76,7 +91,7 @@ public class Probe extends Instrumentation {
     open(id);start(id);closeGame();Thread.sleep(1300);
     check((int)field(session(),"id")==id,"bad id "+id);stop();open(id);closeGame();
    }
-   b.putString("result","PASS "+pkg+" locked V3 "+delta+" ms per 2300 ms, hunger alert, resume, another game, Sanrio EN, P1 and 4U EN background save/resume");finish(-1,b);
+   b.putString("result","PASS "+pkg+" locked V3 "+delta+" ms per 2300 ms, hunger alert, dismissed call, 20 simulated minutes without false growth, illness, resume, another game, Sanrio EN, P1 and 4U EN background save/resume");finish(-1,b);
   }catch(Throwable t){try{shell("input keyevent 224");shell("wm dismiss-keyguard");}catch(Exception e){}b.putString("result",android.util.Log.getStackTraceString(t));finish(0,b);}
  }
 }

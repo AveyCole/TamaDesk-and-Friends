@@ -79,5 +79,28 @@ int main(int argc,char **argv){
  }
  printf("One simulated hour: growth %d food %d sick %d pink %d\n",green,orange,red,pink);
  assert(green==1&&orange&&red);
+ // Android checks every 200 ms and seeds the watch from the loaded
+ // checkpoint when a pet changes hands. Sample at that cadence as well
+ // as 250 ms above, including restores during transient display states.
+ reload();w=(V3Watch){0};green=0;
+ int previousStage=read_signals().stage,transients=0;
+ for(int i=0;i<45000;i++){
+  V3Signals sample=read_signals();
+  int event=signal_event(&w,sample,200ull*i);
+  if(event==CALL_GROW){
+   assert(sample.stage!=previousStage);
+   green++;
+  }
+  previousStage=sample.stage;
+  if(v3_ram()[0x7f-0x40]==3){
+   transients++;
+   v3_state_save(restored);
+   assert(v3_state_load(restored,v3_state_size()));
+   w=(V3Watch){.initialized=1,.last=read_signals()};
+  }
+  run_unattended(200);
+ }
+ printf("Android 150 min: %d growth, %d transient restores\n",green,transients);
+ assert(green==1&&transients>0);
  puts("PASS");
 }

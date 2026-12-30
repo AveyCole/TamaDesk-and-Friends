@@ -17,7 +17,7 @@ Use **Import** on Android, Mac or iOS. On Windows, choose a model and select the
 
 **[Platform coverage and limitations](COMPATIBILITY.md)** · [Mac, iOS, Wii and 3DS downloads](https://github.com/AveyCole/TamaDesk-and-Friends/releases/tag/v1.4.0)
 
-**Android 3.6.6** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.0/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.0/TamaDroid-Link.apk)
+**Android 3.6.7** · [TamaDroid Local](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.1/TamaDroid.apk) · [TamaDroid Link](https://github.com/AveyCole/TamaDesk-and-Friends/releases/download/v1.4.1/TamaDroid-Link.apk)
 
 Update the same edition you have installed. Tap **＋ Import**, choose the complete patched BIN or a ZIP containing it, and choose **English** above the Meets shells. Both editions recognize six [English firmware revisions](android/assets/meets-en.csv) by SHA-256, including renamed files in subfolders. Other revisions and patch files alone will not match. Changing languages selects a separate save and requires the corresponding firmware.
 

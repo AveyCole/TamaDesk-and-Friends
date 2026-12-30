@@ -15,9 +15,12 @@ static V3Signals read_signals(void){
  int mode;
  const uint8_t *v=v3_vram(&mode), *r=v3_ram();
  int dead=r[0x6c-0x40]&2;
- int born=(r[0x6f-0x40]&4) && r[0x7f-0x40]==1 && r[0xcf-0x40] && !dead;
+ // $7f briefly changes from 1 to 3 during normal play, even with the
+ // same pet and stage. It gates the call icon, not the pet's lifetime.
+ int born=(r[0x6f-0x40]&4) && r[0xcf-0x40] && !dead;
+ int callScreen=r[0x7f-0x40]==1;
  int kind=-1;
- if(born && mode==1 && segment_active(v,mode,9)){
+ if(born && callScreen && mode==1 && segment_active(v,mode,9)){
   if(r[0x6c-0x40]&1)kind=CALL_SICK;
   else if((r[0xc8-0x40]&4)&&!r[0xa2-0x40])kind=CALL_FOOD;
   else kind=CALL_PINK;
